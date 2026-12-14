@@ -23,6 +23,7 @@ Open http://localhost:3000 in a browser. No package installation or API keys are
 - catalog.json contains the supported listings. The first seven entries match the fixed core columns in snapshot.json. Keep their order intact.
 - snapshot.json, markets.json and backups.json are dated fallback data. Live responses can be newer.
 - files.mjs serves the read-only source browser and ZIP. build.mjs assembles the project and defines which files are public.
+- validation.mjs checks dates, values and report structure before display or storage. Run `npm test` for the offline regression tests in test.mjs.
 - dev.mjs runs the local server. package.json contains the build and start commands.
 
 After edits, rebuild and restart the server. The build refreshes the public files and ZIP together. Only include public content in the build list. Keep credentials, local settings and account identifiers out of published files.
@@ -33,7 +34,7 @@ The published dashboard uses the docs directory on main. Run `npm run build` and
 
 ## Hosting
 
-The build creates dist/server/index.js, a Worker module with a default fetch handler. A compatible server runtime with outbound HTTPS is needed for live data. An optional R2 bucket bound as BUCKET stores reports between requests. Without it the app uses memory and bundled snapshots. Static file hosting alone cannot refresh the data. The original site's scheduled check is separate from this code.
+The build creates dist/server/index.js, a Worker module with a default fetch handler. A compatible server runtime with outbound HTTPS is needed for live data. An optional R2 bucket bound as BUCKET stores reports between requests. Without it the app uses memory and bundled snapshots. The GitHub Pages copy also serves docs/backups.json when the live service is unavailable. These bundled values retain their original report dates. Long tables show 100 rows per page. Totals, period statistics and exports cover the entire chosen range. The original site's scheduled check is separate from this code.
 
 ## Data and limitations
 

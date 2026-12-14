@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Gold ETF Flows</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111418'/%3E%3Cpath fill='%23edc47a' d='M10 14l3-8h6l3 8zM3 25l3-8h6l3 8zm14 0 3-8h6l3 8z'/%3E%3C/svg%3E"><title>Gold ETF Flows</title>
 <style>
 *{box-sizing:border-box}body{background:#090c10;color:#f4f5f6;font:14px Arial,sans-serif;margin:0;--muted:#a1abba;--line:#252c34;--gold:#efc67b}main{max-width:1480px;margin:auto;padding:0 4% 36px}header,section,nav,.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}header{height:70px;border-bottom:1px solid var(--line);margin-bottom:30px}strong{font-size:16px;letter-spacing:.3px}svg{vertical-align:middle}small,p,footer,summary{color:var(--muted);font-size:13px;line-height:1.6}h1{font-size:clamp(24px,3vw,34px);letter-spacing:-1px;margin:0}p{margin:6px 0}button,select{border:1px solid #323b47;border-radius:7px;color:inherit;font:inherit;padding:9px 14px;background:#14191f;cursor:pointer}button:hover,select:hover{border-color:var(--gold)}.units{background:#1b2129;border-radius:8px;padding:4px}.units button{background:none;border:0;color:var(--muted);padding:7px 14px}.units .on{background:#edc47a;color:#17120b;font-weight:bold}article{display:grid;grid-template-columns:1fr 2.7fr;border:1px solid var(--line);background:#10151b;border-radius:12px;padding:21px 24px;gap:24px;margin:24px 0 28px}h2{font-size:30px;margin:12px 0 6px;letter-spacing:-1px}.up{color:#39d6af}.down{color:#ff707c}.bars{display:flex;height:96px;gap:3px;position:relative;background:linear-gradient(transparent 49.5%,#39424e 49.5%,#39424e 50.5%,transparent 50.5%)}.bars button{flex:1;position:relative;padding:0;border:0;background:none}.bars button:hover,.bars button:focus{background:#ffffff12}.bars i{position:absolute;left:6%;width:88%;border-radius:2px}nav{margin:16px 0}.wrap{overflow:auto;max-height:64vh;border-radius:10px;border:1px solid var(--line)}table{width:100%;border-collapse:separate;border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{padding:17px 14px;border-bottom:1px solid var(--line);background:#0c1015}th{position:sticky;top:0;background:#181e26;color:#c8d1db;z-index:2;font-size:13px}td:first-child,th:first-child{text-align:left;position:sticky;left:0;color:#e2e6eb;z-index:1}th:first-child{z-index:3}td:last-child,th:last-child{font-weight:bold;border-left:1px solid var(--line)}tbody tr:first-child td{background:#212019}tbody tr:hover td{background:#19212b}tfoot td{position:sticky;bottom:0;background:#191f27;font-weight:bold;z-index:2}tfoot td:first-child{z-index:3}a{color:var(--gold);text-decoration:none}summary{cursor:pointer}footer{margin:18px 0}#check{font-size:12px;color:#c4cbd3}#tip{color:#ddd} @media(max-width:760px){article{grid-template-columns:1fr;gap:12px;padding:16px}header{height:auto;padding:16px 0;margin-bottom:20px}td,th{padding:14px 11px}table{font-size:13px}button,select{padding:9px}h2{font-size:25px}.bars{gap:1px}}
 body.black,body.black article,body.black td,body.black select,body.black button:not(.on),body.black .units,body.black .stats{background:#000}body.black th,body.black tfoot td,body.black tbody tr:first-child td{background:#101010}body.black tbody tr:hover td{background:#181818}
@@ -75,7 +75,7 @@ footer{border-top:1px solid var(--line);padding-top:15px;margin-top:22px}footer 
 @media(max-width:390px){.brand{font-size:16px}.brand svg{width:22px}.actions button{padding:7px 6px}#views button{font-size:12px}.units button{padding:7px 9px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 html:root{scrollbar-width:none}html::-webkit-scrollbar{display:none}
-body.black #head button.ticker{background:transparent}
+button:disabled{opacity:.55;cursor:default}#paging{margin:10px 0}body.black #head button.ticker{background:transparent}
 .pageScroll{position:fixed;inset:0;pointer-events:none;z-index:12}
 @media(forced-colors:active){html:root,.wrap{scrollbar-width:auto}.indicator{display:none}}
 #more{font-weight:650;border-color:var(--accent);color:var(--accent)}
@@ -108,7 +108,7 @@ body.black #head button.ticker{background:transparent}
 <div id=choices></div>
 <div class="flex applybar"><span id=count aria-live=polite></span><button id=apply>Apply selection</button></div>
 </dialog>
-<main>
+<main><noscript>Enable JavaScript to view the interactive tables. <a href="https://github.com/deskakshat-hash/gold-flow">View the saved data on GitHub</a>.</noscript>
 <header>
 <strong class=brand><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#ffda88" d="M3 26l5-9h9l-5 9zm12 0 5-9h9l-5 9zM10 14l5-9h9l-5 9z"/><path fill="#b48943" d="M25 6l4 8h-8zm5 12 4 8h-8z"/></svg>Gold Flow</strong>
 <nav id=views aria-label="Dashboard sections">
@@ -150,11 +150,33 @@ body.black #head button.ticker{background:transparent}
 </article>
 
 <nav><strong>Daily breakdown</strong><div class=flex><select id=range aria-label="Reporting dates"><option value=10>Last 10 days</option><option value=30>Last 30 days</option><option value=90>Last 90 days</option><option value=365>Last 365 days</option><option value=1100>All available</option></select><button id=download>↓ &nbsp; Export CSV</button></div></nav>
+<div class=flex id=paging hidden><button id=prev>← Previous</button><small id=pageInfo></small><button id=next>Next →</button></div>
 <div class=wrap><table><thead id=head></thead><tbody id=bodyrows></tbody><tfoot id=foot></tfoot></table></div>
 <details id=summary><summary>Period statistics &nbsp; · &nbsp; <span id=complete></span></summary><p>Daily averages, highs and lows for the chosen range. Missing reports leave the affected summary blank. Averages are rounded to the nearest ounce or dollar.</p><div class=wrap><table><thead id=summaryHead></thead><tbody id=summaryRows></tbody></table></div></details>
 </div><footer><a href="https://github.com/deskakshat-hash/gold-flow">Project files ↗</a> &nbsp; · &nbsp; Source &nbsp; <a href="https://bold.report/gold/fund-flows" target=_blank>The BOLD Report ↗</a> &nbsp;·&nbsp; Holdings changes can include expenses. They are a proxy for flows. A dash indicates missing data.
 <details><summary>Data sources and calculations</summary><p>Use + More to choose from BOLD’s gold products. The default selection is seven U.S. funds. Codes follow BOLD’s listings. These are daily holdings changes, not intraday cash flows. Global uses the difference between consecutive worldwide holdings totals from BOLD. Global USD is that change multiplied by the reported gold price. Other funds equals Global less your selected funds. Global already includes your selection. Rounding can leave a small residual, even with every fund selected. </p><p>Each fund column uses BOLD’s daily change in reported holdings and its corresponding USD value. Changes can include fund expenses. These figures are a proxy for flows, not confirmed cash subscriptions or GC futures positions. Green means an increase and red a decrease. A dash means unavailable. Incomplete totals are withheld. Values are rounded for display. Export CSV for source precision. </p><p>The chart shows up to 30 of the selected reporting days. The gold line uses its own range over the displayed dates. Streaks count consecutive reports with the same sign. Size compares the absolute change to the mean absolute change over the preceding 20 reports. A 2× move or larger is flagged. </p><p>Source checks can be cached for 30 minutes. Extra funds refresh on demand. All dates are reporting dates.</p></details></footer></main><div id=pop hidden></div>
 <script>
+__CHECKS__
+function timeout(ms){
+ if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)return AbortSignal.timeout(ms)
+ const ctrl=new AbortController()
+ setTimeout(()=>ctrl.abort(),ms)
+ return ctrl.signal
+}
+let backupRequest
+async function backupFund(id){
+ try{
+  if(!backupRequest)backupRequest=fetch('./backups.json',{signal:timeout(15000)}).then(r=>{
+   if(!r.ok)throw Error()
+   return r.json()
+  }).catch(e=>{backupRequest=null;throw e})
+  const data=(await backupRequest)[id]
+  const obj={data,latest:Object.keys(data).sort().at(-1),fallback:true}
+  if(extraOK(obj)&&obj.latest>(extra[id]?.latest||''))extra[id]=obj
+ }catch{}
+ extra[id]={...extra[id],fallback:true}
+}
+
 const apiOrigin=location.hostname==='deskakshat-hash.github.io'?'https://gold-flow-desk-ak14.rifejackrabbit128.chatgpt.site':''
 const saved=__DATA__,el=id=>document.getElementById(id)
 let baseRows=saved,rows=saved,unit=0,visible=[]
@@ -189,41 +211,43 @@ function choices(){
  updateCount()
 }
 for(const [code,name] of Object.entries(marketsByCode).sort((a,b)=>a[1].localeCompare(b[1])))if(ids.some(id=>id.startsWith(code+'-')))el('country').add(new Option(name,code))
-el('more').onclick=()=>{draft=new Set(chosen);el('search').value='';el('country').value='';el('only').checked=false;choices();el('picker').showModal();el('search').focus()}
-el('cancel').onclick=()=>el('picker').close()
+el('more').onclick=()=>{draft=new Set(chosen);el('search').value='';el('country').value='';el('only').checked=false;choices();el('picker').showModal?el('picker').showModal():el('picker').setAttribute('open','');el('search').focus()}
+el('cancel').onclick=()=>el('picker').close?el('picker').close():el('picker').removeAttribute('open')
 el('search').oninput=el('country').onchange=el('only').onchange=choices
 el('defaults').onclick=()=>{draft=new Set(defaults);el('search').value='';el('country').value='';choices()}
 el('allmatches').onclick=()=>{matching().forEach(id=>draft.add(id));choices()}
 el('clear').onclick=()=>{draft.clear();el('only').checked=false;choices()}
 el('apply').onclick=()=>{
  if(!draft.size)return
- chosen=[...draft];set('chosen5',JSON.stringify(chosen));globalView=false;el('picker').close()
+ offset=0;chosen=[...draft];set('chosen5',JSON.stringify(chosen));globalView=false;el('picker').close?el('picker').close():el('picker').removeAttribute('open')
  document.querySelector('#daily .wrap').scrollTo(0,0);render();loadSelected()
 }
 let timerRender
 async function loadSelected(){
  const queue=chosen.filter(id=>!defaults.includes(id)&&!loading.has(id)&&(!extra[id]?.checked||Date.now()-extra[id].checked>=600000))
  for(const id of queue){
- if(!extra[id])try{const cached=JSON.parse(get('archive5-'+id));if(cached?.data)extra[id]={...cached,fallback:true}}catch{}
+ if(!extra[id])try{const cached=JSON.parse(get('archive5-'+id));if(extraOK(cached))extra[id]={...cached,fallback:true}}catch{}
  loading.add(id)
  }
  if(!queue.length)return
+ let consecutiveFailures=0
  render()
  async function next(){
  while(queue.length){
  const id=queue.shift()
  if(!chosen.includes(id)){loading.delete(id);continue}
  try{
- const r=await fetch(apiOrigin+'/fund/'+id,{signal:AbortSignal.timeout(32000)})
+ if(consecutiveFailures>=4&&navigator.onLine===false)throw Error()
+ const r=await fetch(apiOrigin+'/fund/'+id,{signal:timeout(32000)})
  if(!r.ok)throw Error()
  const obj=await r.json()
- if(!obj.latest||obj.latest<(extra[id]?.latest||''))throw Error()
- extra[id]={...obj,checked:Date.now()};set('archive5-'+id,JSON.stringify(obj))
- }catch{extra[id]={...extra[id],fallback:true}}
- finally{loading.delete(id);clearTimeout(timerRender);timerRender=setTimeout(render,150)}
+ if(!extraOK(obj)||obj.latest<(extra[id]?.latest||'')||obj.fallback&&obj.latest===(extra[id]?.latest||''))throw Error()
+ consecutiveFailures=0;extra[id]={...obj,checked:Date.now()};set('archive5-'+id,JSON.stringify(obj))
+ }catch{consecutiveFailures++;await backupFund(id)}
+ finally{loading.delete(id);if(!timerRender&&loading.size<=12)timerRender=setTimeout(()=>{timerRender=null;render()},600)}
  }
  }
- await Promise.all(Array.from({length:4},next))
+ await Promise.all(Array.from({length:4},next));clearTimeout(timerRender);timerRender=null;render()
 }
 function rangeSummary(){
  const matrix=visible[0].slice(1).map((_,i)=>visible.map(r=>r[i+1]))
@@ -257,7 +281,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()})
 document.addEventListener('scroll',hide,true)
 function metric(id,v,c){el(id).textContent=v;el(id).className=cls(c)}
 let markets=__MARKETS__
-try{let m=JSON.parse(get('markets3'));if(m?.fx?.length>20&&m?.rates?.length>20&&m.fx[0][0]>=markets.fx[0][0]&&m.rates[0][0]>=markets.rates[0][0])markets=m}catch{}
+try{let m=JSON.parse(get('markets3'));if(marketsOK(m)&&m.fx[0][0]>=markets.fx[0][0]&&m.rates[0][0]>=markets.rates[0][0])markets=m}catch{}
 const guides={
  daily:['Gold ETF flows','See how much gold funds added or shed each day. Choose funds with + More. Data updates daily.',
  ['Choose coverage','Use + More to select funds. Selected sums only those funds. Global includes your selection and the rest of BOLD’s coverage.'],
@@ -311,7 +335,9 @@ function scrollFrame(box,page=false){
  box.onfocus=flash
  const observer=new ResizeObserver(()=>sync.forEach(fn=>fn()));observer.observe(box);observer.observe(page?document.body:box.firstElementChild)
 }
-document.querySelectorAll('.wrap').forEach(b=>scrollFrame(b));scrollFrame(document.documentElement,true)
+if(typeof ResizeObserver!=='undefined'){
+ document.querySelectorAll('.wrap').forEach(b=>scrollFrame(b));scrollFrame(document.documentElement,true)
+}
 
 function switchPanel(id){
  if(!['daily','heat','markets'].includes(id))id='daily'
@@ -352,8 +378,26 @@ function panels(data){
  }).join('')
 }
 
+let offset=0
+const pageSize=100
+function drawTable(){
+ if(offset>=visible.length)offset=0
+ const end=Math.min(offset+pageSize,visible.length)
+ el('bodyrows').innerHTML=visible.slice(offset,end).map(row).join('')
+ el('paging').hidden=visible.length<=pageSize
+ el('prev').disabled=offset===0
+ el('next').disabled=end===visible.length
+ el('pageInfo').textContent=(offset+1)+'–'+end+' of '+visible.length+' · Totals and export cover all dates in range'
+}
+function turnPage(n){
+ offset=Math.max(0,offset+n)
+ drawTable()
+ document.querySelector('#daily .wrap').scrollTop=0
+}
+el('prev').onclick=()=>turnPage(-pageSize)
+el('next').onclick=()=>turnPage(pageSize)
 function render(){
- const additional=new Set(chosen.map(id=>extra[id]?.latest).filter(d=>d&&d>baseRows[0][0]&&/^\d{4}-\d\d-\d\d$/.test(d)))
+ const additional=new Set(chosen.flatMap(id=>Object.keys(extra[id]?.data||{})).filter(d=>d>baseRows[0][0]))
  rows=[...[...additional].sort().reverse().map(d=>[d,...defaults.map(()=>[null,null]),[null,null,null]]),...baseRows].slice(0,1100)
  funds=chosen.map(symbol);names=chosen.map(k=>catalog[k]);hide();headers()
  el('us').textContent='Selected ('+chosen.length+')'
@@ -380,7 +424,7 @@ function render(){
  metric('run',streak?streak+' '+(n>0?'up':n<0?'down':'flat'):'—',n)
  let total20=sum(data.slice(1,21).map(r=>r.at(-1)==null?null:Math.abs(r.at(-1)))),ratio=total20&&n!=null?20*Math.abs(n)/total20:null
  metric('ratio',ratio==null?'—':ratio.toFixed(2)+'×'+(ratio>=2?' · Unusual':''),ratio>=2?n:0)
- el('bodyrows').innerHTML=visible.map(row).join('')
+ drawTable()
  el('download').disabled=waiting.length>0;el('foot').innerHTML=row(['Total',...latest.slice(1).map((_,i)=>sum(visible.map(r=>r[i+1])))])
  let a=visible.slice(0,30).reverse(),max=Math.max(1,...a.map(r=>Math.abs(r.at(-1))))
  el('period').textContent='Daily net change · '+a.length+' reporting days';el('first').textContent=a[0][0];el('last').textContent=latest[0];el('tip').textContent=''
@@ -392,17 +436,19 @@ function render(){
  set('unit',unit);set('view',globalView?'global':'us')
 }
 el('us').onclick=()=>{globalView=false;render()};el('world').onclick=()=>{globalView=true;render()}
-el('range').onchange=()=>{document.querySelector('#daily .wrap').scrollTop=0;render()};el('oz').onclick=()=>{unit=0;render()};el('usd').onclick=()=>{unit=1;render()}
+el('range').onchange=()=>{offset=0;document.querySelector('#daily .wrap').scrollTop=0;render()};el('oz').onclick=()=>{unit=0;render()};el('usd').onclick=()=>{unit=1;render()}
 el('download').onclick=()=>{let a=document.createElement('a'),u=unit?'USD':'oz';a.href=URL.createObjectURL(new Blob([['Date',...labels.map(x=>x+' ('+u+')'),'Gold USD/oz'].join(',')+'\n'+visible.map((r,i)=>[...r,rows[i][8][1]].join(',')).join('\n')],{type:'text/csv'}));a.download='Gold-'+(globalView?'global':'selected')+'-'+rows[0][0]+'-'+u+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 async function refresh(){
+ if(el('refresh').disabled)return
  loadSelected()
  el('refresh').disabled=true;el('check').textContent='Checking sources…'
- try{const res=await fetch(apiOrigin+'/reports.json',{signal:AbortSignal.timeout(55000)});let d=await res.json();if(!res.ok||d.rows[0][0]<baseRows[0][0]||d.failed.length===10)throw Error()
- if(d.markets){markets=d.markets;set('markets3',JSON.stringify(markets))}
+ try{const res=await fetch(apiOrigin+'/reports.json',{signal:timeout(55000)});let d=await res.json();if(!res.ok||!reportOK(d)||d.rows[0][0]<baseRows[0][0]||d.failed.length===10)throw Error()
+ if(d.markets){for(const name of ['fx','rates'])if(d.markets[name][0][0]>=markets[name][0][0])markets[name]=d.markets[name];set('markets3',JSON.stringify(markets))}
  baseRows=d.rows;failed=d.failed;set('gold2',JSON.stringify(baseRows));render();el('check').textContent='Core data checked '+new Date(d.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' IST'
  }catch{el('check').textContent='Refresh unavailable · saved data'}finally{el('refresh').disabled=false}
 }
-try{let cache=JSON.parse(get('gold2'));if(cache?.[0][0]>=saved[0][0])baseRows=cache}catch{}
+try{let cache=JSON.parse(get('gold2'));if(rowsOK(cache)&&cache[0][0]>=saved[0][0])baseRows=cache}catch{}
+window.addEventListener('online',()=>refresh())
 render();refresh();setInterval(()=>{if(!document.hidden)refresh()},1800000)
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!el("refresh").disabled)refresh()})
 </script></html>

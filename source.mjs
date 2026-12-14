@@ -3,10 +3,13 @@ export function parse(page,name){
  const slug=name.includes('-')?name:'us-'+name.toLowerCase()
  let holdings
  const series=['','-usd'].map(s=>{
- let marker='id="'+slug+'-gold-daily-changes'+s+'" data-dataset="'
+ let marker='id="'+slug+'-gold-daily-changes'+s+'"'
  let start=page.indexOf(marker)
  if(start<0)throw Error('Missing chart')
- start+=marker.length
+ const end=page.indexOf('>',start)
+ start=page.indexOf('data-dataset="',start)
+ if(start<0||start>=end)throw Error('Missing dataset')
+ start+='data-dataset="'.length
  let datasets=JSON.parse(page.slice(start,page.indexOf('"',start)).replace(/&#34;|&quot;/g,'"'))
  if(!s)holdings=datasets.find(v=>v.label==='ETF Gold Holdings').data.slice(-1101)
  let data=datasets.find(v=>v.label==='Daily Change').data
@@ -26,8 +29,9 @@ export function combine(a){
  return dates.map(d=>[d,...a.map(x=>x[d]||[null,null])])
 }
 export function worldwide(csv){
+ if(csv.trim().split(/\r?\n/,1)[0]!=='date,price,units')throw Error('Unexpected holdings columns')
  let a=csv.trim().split(/\r?\n/).slice(1).map(r=>r.split(',')).slice(-1101)
- if(a.length<366||a.some(([d,p,u],i)=>!/^\d{4}-\d\d-\d\d$/.test(d)||!(p>0&&u>0)||i&&d<=a[i-1][0]))throw Error('Invalid holdings')
+ if(a.length<366||a.some(([d,p,u],i)=>!/^\d{4}-\d\d-\d\d$/.test(d)||!(Number.isFinite(+p)&&Number.isFinite(+u)&&p>0&&u>0)||i&&d<=a[i-1][0]))throw Error('Invalid holdings')
  return Object.fromEntries(a.slice(1).map(([d,p,u],i)=>[d,[u-a[i][2],+p,+u]]))
 }
 export function merge(old,changes){

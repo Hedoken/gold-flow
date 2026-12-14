@@ -3,6 +3,7 @@ async function extraFund(id,bucket){
  const file='funds/'+id+'.json'
  let old
  try{old=await (await bucket?.get(file))?.json()}catch{}
+ if(!extraOK(old)||!Number.isFinite(old.time)||old.time>Date.now()+300000)old=null
  if(old&&Date.now()-old.time<1800000)return old
  const fallback=old?.data||backups[id]||{}
  const latest=x=>Object.keys(x).sort().at(-1)
@@ -10,7 +11,7 @@ async function extraFund(id,bucket){
  const res=await fetch('https://bold.report/etfs/gold/'+id+'/',{signal:AbortSignal.timeout(22000)})
  if(!res.ok)throw Error()
  const fresh=parse(await res.text(),id)
- if(!latest(fresh)||latest(fresh)<latest(fallback))throw Error()
+ if(!extraOK({data:fresh,latest:latest(fresh)})||!latest(fresh)||latest(fresh)<latest(fallback))throw Error()
  const data=Object.fromEntries(Object.entries({...fallback,...fresh}).sort((a,b)=>a[0].localeCompare(b[0])).slice(-1100))
  const value={data,time:Date.now(),latest:latest(data)}
  try{await bucket?.put(file,JSON.stringify(value))}catch{}
@@ -24,7 +25,8 @@ async function read(bucket){
  try{return await (await bucket.get(key))?.json()||memory||await (await bucket.get('daily-v2.json'))?.json()}catch{return memory}
 }
 async function update(bucket){
- const old=await read(bucket)
+ const stored=await read(bucket)
+ const old=reportOK(stored)?stored:memory
  if(old?.markets&&Date.now()-old.time<(old.failed.length?1200000:1800000))return memory=old
  const failed=[]
  async function load(f){
@@ -33,7 +35,7 @@ async function update(bucket){
  if(!res.ok)throw Error()
  const page=await res.text()
  const data=f==='Global'?worldwide(page):parse(page,f)
- if(Object.keys(data).length<365||Object.keys(data).sort().at(-1)<(old?.rows||seed).find(r=>r[list.indexOf(f)+1][0]!=null)?.[0])throw Error()
+ if(!Object.keys(data).every(dayOK)||Object.keys(data).length<365||Object.keys(data).sort().at(-1)<(old?.rows||seed).find(r=>r[list.indexOf(f)+1][0]!=null)?.[0])throw Error()
  return data
  }catch{failed.push(f);return null}
  }
@@ -43,7 +45,7 @@ async function update(bucket){
  const res=await fetch(url,{signal:AbortSignal.timeout(26000)})
  if(!res.ok)throw Error()
  const a=parseSeries(await res.text())
- if(a[0][0]<previous[0][0]||Date.now()-Date.parse(a[0][0])>6*86400000)throw Error()
+ if(!marketsOK({...marketSeed,[id]:a})||a[0][0]<previous[0][0]||Date.now()-Date.parse(a[0][0])>6*86400000)throw Error()
  return a
  }catch{failed.push(id);return previous}
  }
@@ -53,6 +55,7 @@ async function update(bucket){
  for(let i=0;i<8;i+=4)values.push(...await Promise.all(list.slice(i,i+4).map(load)))
  const [fx,rates]=await extra
  const result={markets:{fx,rates},rows:merge(old?.rows||seed,values),time:Date.now(),failed,stored:false}
+ if(!reportOK(result))return memory={...(old||{markets:marketSeed,rows:seed}),time:Date.now(),failed:[...list,'fx','rates'],stored:false}
  if(bucket&&failed.length<10){
  try{await bucket.put(key,JSON.stringify({...result,stored:true}));result.stored=true}catch{}
  }
@@ -60,6 +63,7 @@ async function update(bucket){
 }
 export default {async fetch(req,env){
  const path=new URL(req.url).pathname
+ if(path==='/backups.json')return Response.json(backups)
  if(path==='/source'||path.startsWith('/source/')||path==='/source.zip')return publicFiles(path)
  if(path.startsWith('/fund/')){
  const id=path.slice(6)
@@ -70,11 +74,13 @@ export default {async fetch(req,env){
  if(path==='/reports.json'||path==='/archive-status'){
  const bucket=env?.BUCKET
  if(path==='/archive-status'){
- const a=await read(bucket)
+ const record=await read(bucket)
+ const a=reportOK(record)?record:null
  return Response.json({stored:!!a?.stored,latest:a?.rows[0][0],time:a?.time,failed:a?.failed,count:a?.rows.length},{headers:{'cache-control':'no-store','access-control-allow-origin':'https://deskakshat-hash.github.io'}})
  }
  if(!memory||Date.now()-memory.time>600000)await (pending??=update(bucket).finally(()=>pending=null))
  return Response.json(memory,{headers:{'cache-control':'no-store','access-control-allow-origin':'https://deskakshat-hash.github.io'}})
  }
+ if(path!=='/'&&path!=='/index.html')return new Response('Not found',{status:404})
  return new Response(html,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-cache'}})
 }}

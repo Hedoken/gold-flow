@@ -1,0 +1,91 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import {dayOK,extraOK,marketsOK,reportOK,rowsOK} from './validation.mjs'
+import {merge,parse,worldwide,exchange,yields} from './source.mjs'
+const read=name=>JSON.parse(fs.readFileSync(name+'.json'))
+const rows=read('snapshot'),markets=read('markets'),backups=read('backups'),catalog=read('catalog')
+const req=path=>new Request('https://test.invalid'+path)
+
+test('release files are complete and the inline script parses',()=>{
+ const page=fs.readFileSync('docs/index.html','utf8')
+ assert.doesNotMatch(page,/__(CHECKS|DATA|CATALOG|MARKETS)__/)
+ new Function(page.split('<script>')[1].split('</script>')[0])
+ assert.ok(rowsOK(rows)&&marketsOK(markets))
+ assert.deepEqual(read('docs/backups'),backups)
+ assert.deepEqual(Object.keys(catalog).slice(7).sort(),Object.keys(backups).sort())
+ for(const [id,data] of Object.entries(backups))assert.ok(extraOK({data,latest:Object.keys(data).sort().at(-1)}),id)
+})
+test('bad dates, impossible rates, partial rows and corrupt history are rejected',()=>{
+ const good={rows,markets,time:Date.now(),failed:[]}
+ assert.ok(reportOK(good))
+ assert.ok(!reportOK({...good,rows:rows.slice(0,2)}))
+ assert.ok(!dayOK('2025-02-30')&&!dayOK('2099-01-01'))
+ assert.ok(!marketsOK({...markets,fx:markets.fx.map(r=>[r[0],0,...r.slice(2)])}))
+ assert.ok(!marketsOK({...markets,rates:markets.rates.slice(0,20)}))
+ assert.ok(!rowsOK([rows[0],...rows]))
+ assert.ok(!rowsOK([[rows[0][0]],...rows.slice(1)]))
+ assert.ok(!extraOK({latest:rows[0][0],data:{}}))
+})
+test('invalid sources fail safely and missing funds stay missing',()=>{
+ assert.throws(()=>parse('<html>Service unavailable</html>','GLD'))
+ assert.throws(()=>worldwide('date,units,price'))
+ assert.throws(()=>exchange(''))
+ assert.throws(()=>yields('date,wrong'))
+ const updated=merge(rows.slice(1),[{[rows[0][0]]:[0,0]}])
+ assert.deepEqual(updated[0][1],[0,0])
+ assert.deepEqual(updated[0][2],[null,null])
+ assert.deepEqual(updated[1],rows[1])
+})
+test('all feeds offline, storage unavailable and unknown listing',async()=>{
+ const original=global.fetch
+ try{
+  global.fetch=async()=>new Response('unavailable',{status:503})
+  const {default:app}=await import('./dist/server/index.js?outage')
+  const env={BUCKET:{async get(){throw Error('unavailable')},async put(){throw Error('unavailable')}}}
+  const r=await app.fetch(req('/reports.json'),env)
+  assert.equal(r.headers.get('access-control-allow-origin'),'https://deskakshat-hash.github.io')
+  const d=await r.json()
+  assert.ok(reportOK(d));assert.equal(d.failed.length,10);assert.equal(d.stored,false)
+  assert.deepEqual(d.rows,rows)
+  const f=await (await app.fetch(req('/fund/in-gbees'),env)).json()
+  assert.ok(f.fallback&&extraOK(f))
+  assert.equal((await app.fetch(req('/fund/not-a-fund'),env)).status,404)
+  assert.equal((await app.fetch(req('/source/.env'),env)).status,404)
+  assert.deepEqual((await app.fetch(req('/source.zip'),env).then(r=>r.bytes())).slice(0,2),new Uint8Array([80,75]))
+ }finally{global.fetch=original}
+})
+test('a failing refresh preserves the server archive and rejects broken storage',async()=>{
+ const original=global.fetch
+ try{
+  global.fetch=async()=>{throw Error('offline')}
+  for(const value of [{rows:[[]],time:Date.now(),markets}, {rows,markets,failed:[],time:1,stored:true}]){
+   const {default:app}=await import('./dist/server/index.js?stored='+value.time)
+   let writes=0
+   const env={BUCKET:{async get(){return {json:async()=>value}},async put(){writes++}}}
+   const d=await (await app.fetch(req('/reports.json'),env)).json()
+   assert.ok(reportOK(d));assert.equal(writes,0)
+  }
+ }finally{global.fetch=original}
+})
+test('GitHub Pages can recover an extra fund without the data service',async()=>{
+ const page=fs.readFileSync('docs/index.html','utf8')
+ const helper=page.slice(page.indexOf('let backupRequest'),page.indexOf('const apiOrigin'))
+ const extra={}
+ const fallback=new Function('extra','fetch','timeout','extraOK',helper+';return backupFund')(extra,async()=>Response.json(backups),()=>undefined,extraOK)
+ await fallback('in-gbees')
+ assert.ok(extraOK(extra['in-gbees']))
+ assert.equal(extra['in-gbees'].fallback,true)
+ assert.deepEqual(extra['in-gbees'].data,backups['in-gbees'])
+})
+test('holdings checks tolerate reordered attributes and flag inconsistent changes',()=>{
+ const days=[1,2,3].map(day=>Date.UTC(2025,0,day))
+ const points=a=>a.map((y,i)=>({x:days[i],y}))
+ function chart(suffix,values){
+ const data=[{label:'ETF Gold Holdings',data:points([30,35,43])},{label:'Daily Change',data:points(values)}]
+ return '<chart-js id="us-gld-gold-daily-changes'+suffix+'" class="chart" data-dataset="'+JSON.stringify(data).replaceAll('"','&#34;')+'"></chart-js>'
+ }
+ const parsed=parse(chart('',[0,5,999])+chart('-usd',[0,15000,20000]),'GLD')
+ assert.deepEqual(parsed['2025-01-02'],[5,15000])
+ assert.equal(parsed['2025-01-03'],undefined)
+})
