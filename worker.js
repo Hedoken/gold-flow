@@ -62,24 +62,27 @@ async function update(bucket){
  return memory=result
 }
 export default {async fetch(req,env){
- const path=new URL(req.url).pathname
+ const {pathname:path,hostname}=new URL(req.url)
+ if(hostname==='gold-flow-desk-ak14.rifejackrabbit128.chatgpt.site'&&(path==='/'||path==='/index.html')){
+  return Response.redirect('https://hedoken.github.io/gold-flow/',302)
+ }
  if(path==='/backups.json')return Response.json(backups)
  if(path==='/source'||path.startsWith('/source/')||path==='/source.zip')return publicFiles(path)
  if(path.startsWith('/fund/')){
  const id=path.slice(6)
  if(!Object.hasOwn(catalog,id)||!Object.hasOwn(backups,id))return new Response('Unknown fund',{status:404})
  if(!pendingFunds.has(id))pendingFunds.set(id,extraFund(id,env?.BUCKET).finally(()=>pendingFunds.delete(id)))
- return Response.json(await pendingFunds.get(id),{headers:{'cache-control':'no-store','access-control-allow-origin':'https://deskakshat-hash.github.io'}})
+ return Response.json(await pendingFunds.get(id),{headers:{'cache-control':'no-store','access-control-allow-origin':'https://hedoken.github.io'}})
  }
  if(path==='/reports.json'||path==='/archive-status'){
  const bucket=env?.BUCKET
  if(path==='/archive-status'){
  const record=await read(bucket)
  const a=reportOK(record)?record:null
- return Response.json({stored:!!a?.stored,latest:a?.rows[0][0],time:a?.time,failed:a?.failed,count:a?.rows.length},{headers:{'cache-control':'no-store','access-control-allow-origin':'https://deskakshat-hash.github.io'}})
+ return Response.json({stored:!!a?.stored,latest:a?.rows[0][0],time:a?.time,failed:a?.failed,count:a?.rows.length},{headers:{'cache-control':'no-store','access-control-allow-origin':'https://hedoken.github.io'}})
  }
  if(!memory||Date.now()-memory.time>600000)await (pending??=update(bucket).finally(()=>pending=null))
- return Response.json(memory,{headers:{'cache-control':'no-store','access-control-allow-origin':'https://deskakshat-hash.github.io'}})
+ return Response.json(memory,{headers:{'cache-control':'no-store','access-control-allow-origin':'https://hedoken.github.io'}})
  }
  if(path!=='/'&&path!=='/index.html')return new Response('Not found',{status:404})
  return new Response(html,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-cache'}})

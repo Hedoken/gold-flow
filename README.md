@@ -1,6 +1,6 @@
 # Gold Flow
 
-[GitHub Pages](https://deskakshat-hash.github.io/gold-flow/) · [Original dashboard](https://gold-flow-desk-ak14.rifejackrabbit128.chatgpt.site/) · [Browse the source](https://gold-flow-desk-ak14.rifejackrabbit128.chatgpt.site/source)
+[GitHub Pages](https://hedoken.github.io/gold-flow/) · [GitHub repository](https://github.com/Hedoken/gold-flow) · [Browse the source](https://gold-flow-desk-ak14.rifejackrabbit128.chatgpt.site/source)
 
 Gold Flow displays changes in gold fund holdings, gold prices, currency reference rates and U.S. yields. Use **+ More** to choose funds. Selection and theme preferences are local to each browser.
 
@@ -30,7 +30,7 @@ After edits, rebuild and restart the server. The build refreshes the public file
 
 ## GitHub Pages
 
-The published dashboard uses the docs directory on main. Run `npm run build` and commit docs/index.html when updating the frontend. GitHub Pages serves that file and the original dashboard provides the daily reports and extra fund histories over HTTPS. The server allows the GitHub Pages origin to read these public responses. Deploy server changes separately to the original host.
+The published dashboard uses the docs directory on main. Run `npm run build` and commit docs/index.html when updating the frontend. GitHub Pages serves that file and the original host provides the daily reports and extra fund histories over HTTPS. The server allows the GitHub Pages origin to read these public responses. Deploy server changes separately to the original host.
 
 ## Hosting
 

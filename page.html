@@ -108,7 +108,7 @@ button:disabled{opacity:.55;cursor:default}#paging{margin:10px 0}body.black #hea
 <div id=choices></div>
 <div class="flex applybar"><span id=count aria-live=polite></span><button id=apply>Apply selection</button></div>
 </dialog>
-<main><noscript>Enable JavaScript to view the interactive tables. <a href="https://github.com/deskakshat-hash/gold-flow">View the saved data on GitHub</a>.</noscript>
+<main><noscript>Enable JavaScript to view the interactive tables. <a href="https://github.com/Hedoken/gold-flow">View the saved data on GitHub</a>.</noscript>
 <header>
 <strong class=brand><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#ffda88" d="M3 26l5-9h9l-5 9zm12 0 5-9h9l-5 9zM10 14l5-9h9l-5 9z"/><path fill="#b48943" d="M25 6l4 8h-8zm5 12 4 8h-8z"/></svg>Gold Flow</strong>
 <nav id=views aria-label="Dashboard sections">
@@ -153,7 +153,7 @@ button:disabled{opacity:.55;cursor:default}#paging{margin:10px 0}body.black #hea
 <div class=flex id=paging hidden><button id=prev>← Previous</button><small id=pageInfo></small><button id=next>Next →</button></div>
 <div class=wrap><table><thead id=head></thead><tbody id=bodyrows></tbody><tfoot id=foot></tfoot></table></div>
 <details id=summary><summary>Period statistics &nbsp; · &nbsp; <span id=complete></span></summary><p>Daily averages, highs and lows for the chosen range. Missing reports leave the affected summary blank. Averages are rounded to the nearest ounce or dollar.</p><div class=wrap><table><thead id=summaryHead></thead><tbody id=summaryRows></tbody></table></div></details>
-</div><footer><a href="https://github.com/deskakshat-hash/gold-flow">Project files ↗</a> &nbsp; · &nbsp; Source &nbsp; <a href="https://bold.report/gold/fund-flows" target=_blank>The BOLD Report ↗</a> &nbsp;·&nbsp; Holdings changes can include expenses. They are a proxy for flows. A dash indicates missing data.
+</div><footer><a href="https://github.com/Hedoken/gold-flow">Project files ↗</a> &nbsp; · &nbsp; Source &nbsp; <a href="https://bold.report/gold/fund-flows" target=_blank>The BOLD Report ↗</a> &nbsp;·&nbsp; Holdings changes can include expenses. They are a proxy for flows. A dash indicates missing data.
 <details><summary>Data sources and calculations</summary><p>Use + More to choose from BOLD’s gold products. The default selection is seven U.S. funds. Codes follow BOLD’s listings. These are daily holdings changes, not intraday cash flows. Global uses the difference between consecutive worldwide holdings totals from BOLD. Global USD is that change multiplied by the reported gold price. Other funds equals Global less your selected funds. Global already includes your selection. Rounding can leave a small residual, even with every fund selected. </p><p>Each fund column uses BOLD’s daily change in reported holdings and its corresponding USD value. Changes can include fund expenses. These figures are a proxy for flows, not confirmed cash subscriptions or GC futures positions. Green means an increase and red a decrease. A dash means unavailable. Incomplete totals are withheld. Values are rounded for display. Export CSV for source precision. </p><p>The chart shows up to 30 of the selected reporting days. The gold line uses its own range over the displayed dates. Streaks count consecutive reports with the same sign. Size compares the absolute change to the mean absolute change over the preceding 20 reports. A 2× move or larger is flagged. </p><p>Source checks can be cached for 30 minutes. Extra funds refresh on demand. All dates are reporting dates.</p></details></footer></main><div id=pop hidden></div>
 <script>
 __CHECKS__
@@ -177,7 +177,7 @@ async function backupFund(id){
  extra[id]={...extra[id],fallback:true}
 }
 
-const apiOrigin=location.hostname==='deskakshat-hash.github.io'?'https://gold-flow-desk-ak14.rifejackrabbit128.chatgpt.site':''
+const apiOrigin=location.hostname==='hedoken.github.io'?'https://gold-flow-desk-ak14.rifejackrabbit128.chatgpt.site':''
 const saved=__DATA__,el=id=>document.getElementById(id)
 let baseRows=saved,rows=saved,unit=0,visible=[]
 const sum=a=>a.every(Number.isFinite)?a.reduce((x,y)=>x+y,0):null
@@ -238,7 +238,7 @@ async function loadSelected(){
  if(!chosen.includes(id)){loading.delete(id);continue}
  try{
  if(consecutiveFailures>=4&&navigator.onLine===false)throw Error()
- const r=await fetch(apiOrigin+'/fund/'+id,{signal:timeout(32000)})
+ const r=await fetch(apiOrigin+'/fund/'+id+'?site=hedoken',{signal:timeout(32000)})
  if(!r.ok)throw Error()
  const obj=await r.json()
  if(!extraOK(obj)||obj.latest<(extra[id]?.latest||'')||obj.fallback&&obj.latest===(extra[id]?.latest||''))throw Error()
@@ -442,7 +442,7 @@ async function refresh(){
  if(el('refresh').disabled)return
  loadSelected()
  el('refresh').disabled=true;el('check').textContent='Checking sources…'
- try{const res=await fetch(apiOrigin+'/reports.json',{signal:timeout(55000)});let d=await res.json();if(!res.ok||!reportOK(d)||d.rows[0][0]<baseRows[0][0]||d.failed.length===10)throw Error()
+ try{const res=await fetch(apiOrigin+'/reports.json?site=hedoken',{signal:timeout(55000)});let d=await res.json();if(!res.ok||!reportOK(d)||d.rows[0][0]<baseRows[0][0]||d.failed.length===10)throw Error()
  if(d.markets){for(const name of ['fx','rates'])if(d.markets[name][0][0]>=markets[name][0][0])markets[name]=d.markets[name];set('markets3',JSON.stringify(markets))}
  baseRows=d.rows;failed=d.failed;set('gold2',JSON.stringify(baseRows));render();el('check').textContent='Core data checked '+new Date(d.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' IST'
  }catch{el('check').textContent='Refresh unavailable · saved data'}finally{el('refresh').disabled=false}

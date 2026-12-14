@@ -44,7 +44,7 @@ test('all feeds offline, storage unavailable and unknown listing',async()=>{
   const {default:app}=await import('./dist/server/index.js?outage')
   const env={BUCKET:{async get(){throw Error('unavailable')},async put(){throw Error('unavailable')}}}
   const r=await app.fetch(req('/reports.json'),env)
-  assert.equal(r.headers.get('access-control-allow-origin'),'https://deskakshat-hash.github.io')
+  assert.equal(r.headers.get('access-control-allow-origin'),'https://hedoken.github.io')
   const d=await r.json()
   assert.ok(reportOK(d));assert.equal(d.failed.length,10);assert.equal(d.stored,false)
   assert.deepEqual(d.rows,rows)
@@ -88,4 +88,20 @@ test('holdings checks tolerate reordered attributes and flag inconsistent change
  const parsed=parse(chart('',[0,5,999])+chart('-usd',[0,15000,20000]),'GLD')
  assert.deepEqual(parsed['2025-01-02'],[5,15000])
  assert.equal(parsed['2025-01-03'],undefined)
+})
+test('only the original hosted dashboard redirects, leaving data and local previews available',async()=>{
+ const {default:app}=await import('./dist/server/index.js?hostname')
+ const host='https://gold-flow-desk-ak14.rifejackrabbit128.chatgpt.site'
+ for(const path of ['/','/index.html']){
+  const redirect=await app.fetch(new Request(host+path))
+  assert.equal(redirect.status,302)
+  assert.equal(redirect.headers.get('location'),'https://hedoken.github.io/gold-flow/')
+ }
+ assert.equal((await app.fetch(req('/'))).status,200)
+ const info=await app.fetch(new Request(host+'/archive-status'))
+ assert.equal(info.status,200)
+ assert.equal(info.headers.get('access-control-allow-origin'),'https://hedoken.github.io')
+ const page=fs.readFileSync('docs/index.html','utf8')
+ assert.ok(page.includes("location.hostname==='hedoken.github.io'"))
+ assert.ok(page.includes('https://github.com/Hedoken/gold-flow'))
 })
