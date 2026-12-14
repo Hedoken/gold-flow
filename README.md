@@ -1,2 +1,36 @@
-# gold-flow
-Gold ETF holdings, fund flows and FX dashboard
+# Gold Flow
+
+[Open the dashboard](https://gold-flow-desk-ak14.rifejackrabbit128.chatgpt.site/) · [Browse the source](https://gold-flow-desk-ak14.rifejackrabbit128.chatgpt.site/source)
+
+Gold Flow displays changes in gold fund holdings, gold prices, currency reference rates and U.S. yields. Use **+ More** to choose funds. Selection and theme preferences are local to each browser.
+
+## Running a copy
+
+Use Node.js 22 or newer with the zip command installed. Extract the project, open the directory and run the following commands.
+
+```sh
+npm run build
+npm run dev
+```
+
+Open http://localhost:3000 in a browser. No package installation or API keys are needed. The development server listens on the local computer by default. Set PORT to change its port.
+
+## Editing the project
+
+- page.html contains the dashboard, styles, table calculations and fund picker.
+- source.mjs reads and validates the published daily data.
+- worker.js handles the dashboard, daily refresh, optional funds and stored reports.
+- catalog.json contains the supported listings. The first seven entries match the fixed core columns in snapshot.json. Keep their order intact.
+- snapshot.json, markets.json and backups.json are dated fallback data. Live responses can be newer.
+- files.mjs serves the read-only source browser and ZIP. build.mjs assembles the project and defines which files are public.
+- dev.mjs runs the local server. package.json contains the build and start commands.
+
+After edits, rebuild and restart the server. The build refreshes the public files and ZIP together. Only include public content in the build list. Keep credentials, local settings and account identifiers out of published files.
+
+## Hosting
+
+The build creates dist/server/index.js, a Worker module with a default fetch handler. A compatible server runtime with outbound HTTPS is needed for live data. An optional R2 bucket bound as BUCKET stores reports between requests. Without it the app uses memory and bundled snapshots. Static file hosting alone cannot refresh the data. The original site's scheduled check is separate from this code.
+
+## Data and limitations
+
+[The BOLD Report](https://bold.report/gold/fund-flows) supplies daily holdings, prices and market data. The [ECB](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) supplies FX reference rates. Changes in holdings can include fund expenses and can differ from issuer records. They are a proxy for flows. No intraday feed is included. Check the reporting dates before comparing markets. Third-party data remains subject to the original providers’ terms.

@@ -1,0 +1,407 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Gold ETF Flows</title>
+<style>
+*{box-sizing:border-box}body{background:#090c10;color:#f4f5f6;font:14px Arial,sans-serif;margin:0;--muted:#a1abba;--line:#252c34;--gold:#efc67b}main{max-width:1480px;margin:auto;padding:0 4% 36px}header,section,nav,.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}header{height:70px;border-bottom:1px solid var(--line);margin-bottom:30px}strong{font-size:16px;letter-spacing:.3px}svg{vertical-align:middle}small,p,footer,summary{color:var(--muted);font-size:13px;line-height:1.6}h1{font-size:clamp(24px,3vw,34px);letter-spacing:-1px;margin:0}p{margin:6px 0}button,select{border:1px solid #323b47;border-radius:7px;color:inherit;font:inherit;padding:9px 14px;background:#14191f;cursor:pointer}button:hover,select:hover{border-color:var(--gold)}.units{background:#1b2129;border-radius:8px;padding:4px}.units button{background:none;border:0;color:var(--muted);padding:7px 14px}.units .on{background:#edc47a;color:#17120b;font-weight:bold}article{display:grid;grid-template-columns:1fr 2.7fr;border:1px solid var(--line);background:#10151b;border-radius:12px;padding:21px 24px;gap:24px;margin:24px 0 28px}h2{font-size:30px;margin:12px 0 6px;letter-spacing:-1px}.up{color:#39d6af}.down{color:#ff707c}.bars{display:flex;height:96px;gap:3px;position:relative;background:linear-gradient(transparent 49.5%,#39424e 49.5%,#39424e 50.5%,transparent 50.5%)}.bars button{flex:1;position:relative;padding:0;border:0;background:none}.bars button:hover,.bars button:focus{background:#ffffff12}.bars i{position:absolute;left:6%;width:88%;border-radius:2px}nav{margin:16px 0}.wrap{overflow:auto;max-height:64vh;border-radius:10px;border:1px solid var(--line)}table{width:100%;border-collapse:separate;border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{padding:17px 14px;border-bottom:1px solid var(--line);background:#0c1015}th{position:sticky;top:0;background:#181e26;color:#c8d1db;z-index:2;font-size:13px}td:first-child,th:first-child{text-align:left;position:sticky;left:0;color:#e2e6eb;z-index:1}th:first-child{z-index:3}td:last-child,th:last-child{font-weight:bold;border-left:1px solid var(--line)}tbody tr:first-child td{background:#212019}tbody tr:hover td{background:#19212b}tfoot td{position:sticky;bottom:0;background:#191f27;font-weight:bold;z-index:2}tfoot td:first-child{z-index:3}a{color:var(--gold);text-decoration:none}summary{cursor:pointer}footer{margin:18px 0}#check{font-size:12px;color:#c4cbd3}#tip{color:#ddd} @media(max-width:760px){article{grid-template-columns:1fr;gap:12px;padding:16px}header{height:auto;padding:16px 0;margin-bottom:20px}td,th{padding:14px 11px}table{font-size:13px}button,select{padding:9px}h2{font-size:25px}.bars{gap:1px}}
+body.black,body.black article,body.black td,body.black select,body.black button:not(.on),body.black .units,body.black .stats{background:#000}body.black th,body.black tfoot td,body.black tbody tr:first-child td{background:#101010}body.black tbody tr:hover td{background:#181818}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:10px;background:#10151b;margin-top:20px}.stats div{padding:14px 20px;border-right:1px solid var(--line)}.stats div:last-child{border:0}.stats b{display:block;margin-top:5px;font-size:19px}.ticker{padding:0;background:none;border:0;color:var(--gold);font-weight:bold;text-decoration:underline dotted;text-underline-offset:5px}#pop{position:fixed;z-index:10;padding:13px 16px;border:1px solid #635133;background:#181a1e;box-shadow:0 5px 24px #0009;border-radius:8px;max-width:min(320px,90vw);line-height:1.5}#pop a{display:block;font-size:12px;margin-top:6px}#chart svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#notice{color:var(--gold)}.legend{color:var(--gold)}.bars{height:128px}#check{max-width:310px}td,th{padding:15px 12px}#tip{font-size:12px}#theme[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.stats div{padding:12px}.stats b{font-size:16px}header .flex{gap:6px}#check{max-width:100%;width:100%}header button{font-size:12px}.bars{height:104px}th,td{padding:14px 10px}} 
+#views{border-bottom:1px solid var(--line);margin-bottom:20px}#views button{background:none;border:0;border-radius:0;color:var(--muted);padding:10px 6px 13px;border-bottom:2px solid transparent}#views button[aria-pressed=true]{border-bottom-color:var(--gold);color:var(--gold)}#heat small,#markets small{display:block}#heat td small{font-size:12px;white-space:normal;max-width:300px}#heat td:first-child{max-width:36vw}#heat .wrap,#markets .wrap{max-height:none;margin:12px 0}#heat td,#markets td{padding:12px}#markets td:last-child{font-weight:normal}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px}.twocol>div{min-width:0}#heat a{font-weight:bold}#heat td:not(:first-child){font-weight:bold}#markets section,#heat section{gap:6px}#markets section small,#heat section small{color:var(--gold)}@media(max-width:1150px){.twocol{grid-template-columns:1fr}}@media(max-width:520px){#views button{font-size:13px;padding-inline:1px}#heat td,#markets td{padding:11px 8px}#heat td small{max-width:106px}#views .flex{gap:14px}}
+:root{color-scheme:dark;scrollbar-width:thin;scrollbar-color:#42454a #0a0c0f}
+body{--base:#0a0c0f;--surface:#111418;--raised:#191d23;--line:#282d35;--muted:#a3abb7;--gold:#f1cb83;--accent:var(--gold);--tint:#231f18;--focus:#202630;background:var(--base);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+body.black{--base:#000;--surface:#000;--raised:#101010;--line:#262626;--focus:#151515;background:#000}
+body[data-panel=heat]{--accent:#62dbc5;--tint:#10231f}
+body[data-panel=markets]{--accent:#98bfff;--tint:#142032}
+[hidden]{display:none!important}
+main{max-width:1480px;padding:0 4.2% 40px}
+header{margin:0;height:74px;gap:14px}
+.brand{display:flex;align-items:center;gap:8px;font-size:21px;letter-spacing:-.8px}
+button,select{font-size:13px;border:1px solid var(--line);border-radius:8px;font-weight:500;background:var(--surface);padding:9px 13px;transition:background .2s,color .2s,border-color .2s}
+button:focus-visible,summary:focus-visible,.wrap:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+button:hover,select:hover{border-color:var(--accent)}
+button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.actions{gap:7px}#refresh{padding:8px 9px}#refresh:disabled{opacity:.6}
+#views{display:flex;gap:8px;margin:0;border:0;flex-wrap:nowrap}
+#views button{display:flex;gap:9px;align-items:center;color:var(--muted);background:transparent;border:1px solid transparent;padding:11px 16px;border-radius:9px;font-size:14px;font-weight:600}
+#views button:hover{color:white;background:var(--raised)}
+#views button[aria-pressed=true]{background:var(--tint);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 28%,transparent)}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--muted);margin:21px 0 15px}
+#check{width:auto;color:var(--muted)}#scope{color:var(--accent);font-weight:600}
+.intro{align-items:center;gap:14px}.intro p{margin:6px 0 0;font-size:14px;color:#b4bdc9}
+h1{font-size:clamp(26px,2.4vw,35px);font-weight:650;letter-spacing:-1.1px}
+.units,body.black .units{background:var(--surface);border:1px solid var(--line);padding:3px;border-radius:10px}
+.units button{font-weight:550;padding:7px 13px;border-radius:7px}.units .on{background:var(--accent);color:#111419}
+#guide{margin:9px 0 20px}summary{width:fit-content;color:var(--accent);font-weight:500}
+#tips{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding:17px 19px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:10px 0}
+#tips b{font-size:14px;color:var(--accent)}#tips p{margin-bottom:0}
+article{display:grid;grid-template-columns:minmax(260px,27%) 1fr;gap:26px;background:var(--surface);border-radius:15px;padding:23px 25px;margin:0 0 26px;align-items:center}
+.summary{border-right:1px solid var(--line);padding-right:20px}.summary>small{font-size:14px}
+h2{font-size:clamp(24px,2.28vw,34px);margin:6px 0;letter-spacing:-1px}#detail{font-size:13px;color:var(--muted)}
+.stats{border:0;border-top:1px solid var(--line);border-radius:0;margin-top:15px;padding-top:14px;gap:13px 16px;grid-template-columns:1fr 1fr;background:none}
+.stats div{border:0;padding:0}.stats b{font-size:16px;margin-top:1px;letter-spacing:-.25px}.stats small{font-size:12px}
+.plot{min-width:0}#period{font-size:14px;letter-spacing:0}
+.key{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted)}
+.key span:before{content:'';display:inline-block;background:#39d6af;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.key span:nth-child(2):before{background:#ff707c}.key span:last-child:before{background:var(--gold);height:2px;width:14px;vertical-align:middle}
+.bars{height:160px;margin:12px 0 8px;background:linear-gradient(transparent calc(50% - .5px),#444a54 50%,transparent calc(50% + .5px)),repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 25%)}
+.bars button,body.black .bars button{background:transparent;min-width:0}.bars button:hover,.bars button:focus-visible,body.black .bars button:hover{background:#ffffff09}
+.bars i{width:62%;left:19%;border-radius:3px;opacity:.9}.plot small{font-size:12px}#tip{color:var(--gold)}
+#daily nav{margin:12px 0}#daily strong,#heat strong,#markets strong{letter-spacing:-.3px;font-size:17px}
+#download{color:var(--gold)}.wrap{border-radius:12px;background:var(--surface);scrollbar-width:none;max-height:68vh}
+.wrap::-webkit-scrollbar{display:none;width:0;height:0}
+.frame{position:relative;min-width:0}
+.indicator{position:absolute;z-index:6;opacity:0;pointer-events:none;transition:opacity .3s;touch-action:none}
+.indicator:after{content:'';display:block;background:#8e99a7;border-radius:8px;height:100%;width:100%}
+.indicator.y{right:0;top:0;width:10px;padding:0 3px}
+.indicator.x{bottom:0;left:0;height:10px;padding:3px 0}
+.frame.moving .indicator{opacity:.75;pointer-events:auto;transition:none}
+.frame .indicator:hover{opacity:1;cursor:grab}.indicator:hover:after{background:var(--accent)}
+th,body.black th{background:var(--raised);height:48px}td,body.black td{background:var(--surface);border-color:var(--line);font-size:14px}
+td:last-child{padding-right:19px}th:last-child{padding-right:19px}
+.ticker,body.black .ticker{background:transparent;text-decoration:none;color:var(--gold);padding:3px 0}
+.ticker:hover{text-decoration:underline;text-underline-offset:4px}
+body tbody tr:first-child td,body.black tbody tr:first-child td{background:var(--surface)}
+#daily tbody tr:first-child td{background:var(--tint)}#daily tbody tr:first-child td:first-child{box-shadow:inset 3px 0 var(--accent);color:var(--accent)}
+body tbody tr:hover td,#daily tbody tr:hover td{background:var(--focus)}
+tfoot td,body.black tfoot td{background:var(--raised);border-top:1px solid #343b44;border-bottom:0}
+#heat td:first-child,#markets td:first-child,td:first-child,th:first-child{padding-left:18px}
+#heat .wrap,#markets .wrap{margin:0}#heat .frame,#markets .frame{margin:13px 0}
+#heat section small,#markets section small{color:var(--muted)}
+#heat a{color:var(--accent)}#heat td small{color:#b3bac5}
+#breadth,#goldrange{background:var(--tint);color:var(--accent);padding:12px 16px;border-radius:10px;font-size:14px}
+#markets section+p{margin-top:4px}#markets .twocol{gap:20px}
+#markets #compare td:last-child{color:var(--accent)}#markets td:last-child{border-left:0}
+footer{border-top:1px solid var(--line);padding-top:15px;margin-top:22px}footer details{margin-top:8px;max-width:860px}
+@media(max-width:1000px){header{height:auto;padding:15px 0;row-gap:14px}#views{order:3;width:100%}#views button{flex:1;justify-content:center}.intro{align-items:flex-start;flex-direction:column}.plot .flex{gap:5px}.stats{gap:9px}.key{gap:9px}article{padding:18px;gap:16px}}
+@media(max-width:760px){main{padding:0 4% 26px}article{grid-template-columns:1fr;gap:18px;padding:15px}.summary{border-right:0;padding:0}.stats{grid-template-columns:repeat(4,1fr)}#tips{grid-template-columns:1fr;gap:12px}#views{gap:4px}#views button{padding:10px 3px;gap:6px;font-size:13px}.brand{font-size:18px;gap:4px}.brand svg{width:26px}.actions button{padding:8px;font-size:12px}header{column-gap:5px}.meta{margin:15px 0}.bars{height:130px}.plot .flex{flex-wrap:wrap}#tip{order:3;width:100%;text-align:center}#tip:empty{display:none}td,body.black td{font-size:13px}.wrap{max-height:70vh}.intro p{font-size:13px}#daily nav .flex{gap:6px}.units button{padding:7px 11px}}
+@media(max-width:560px){.stats{grid-template-columns:1fr 1fr}.stats div{display:flex;flex-direction:column}#views button svg{display:none}.intro .flex{gap:7px}#daily nav strong{font-size:15px}#daily nav button,#daily select{font-size:12px;padding:8px}#views button{white-space:nowrap}#views button:nth-child(2){flex:1.25}.meta{font-size:11px}#check{font-size:11px}.actions{gap:4px}.bars{height:110px}#heat td:first-child,td:first-child,th:first-child{padding-left:10px}#daily .wrap{max-height:72vh}.key{font-size:11px}}
+@media(max-width:390px){.brand{font-size:16px}.brand svg{width:22px}.actions button{padding:7px 6px}#views button{font-size:12px}.units button{padding:7px 9px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+html:root{scrollbar-width:none}html::-webkit-scrollbar{display:none}
+body.black #head button.ticker{background:transparent}
+.pageScroll{position:fixed;inset:0;pointer-events:none;z-index:12}
+@media(forced-colors:active){html:root,.wrap{scrollbar-width:auto}.indicator{display:none}}
+#more{font-weight:650;border-color:var(--accent);color:var(--accent)}
+#picker{width:min(570px,94vw);margin:auto;padding:20px;border:1px solid #414854;border-radius:16px;background:var(--surface);color:inherit;box-shadow:0 20px 90px #000a;max-height:94dvh}
+#picker::backdrop{background:#000a;backdrop-filter:blur(5px)}
+#picker[open]{display:flex;flex-direction:column;gap:12px}#picker p{margin:0}#picker strong{font-size:20px}
+#choices{overflow:auto;height:43vh;scrollbar-width:thin;scrollbar-color:#555 transparent;border-block:1px solid var(--line)}
+#choices label{display:flex;align-items:center;gap:9px;padding:10px 4px;cursor:pointer;border-bottom:1px solid var(--line)}
+#choices label:hover,#choices label:has(input:checked){background:var(--tint)}
+#choices b{min-width:94px;font-size:12px;color:var(--accent)}
+#choices span{flex:1;font-size:13px;line-height:1.35}
+#picker input{accent-color:var(--accent)}#picker input[type=checkbox]{width:16px;height:16px;vertical-align:middle}
+.filters{display:grid;grid-template-columns:1fr 36%;gap:8px}
+.filters input,.filters select{min-width:0;border-radius:8px;color:inherit;background:var(--base);border:1px solid var(--line);padding:11px}
+.opts{gap:6px;font-size:12px}.opts button{font-size:12px;padding:7px 9px}
+#apply{background:var(--accent);color:#101214;font-weight:650}#apply:disabled{opacity:.4;cursor:default}
+#count{font-size:13px}#dataStatus{font-size:13px;color:var(--gold);line-height:1.6}
+#summary{margin:14px 0 0}#summary .wrap{margin:10px 0;max-height:42vh}
+#summary td{font-size:13px;padding:12px}#summary td:first-child{font-weight:600}
+#daily .wrap table td,#daily .wrap table th{min-width:88px}
+#daily .wrap table th:last-child,#daily .wrap table td:last-child{position:sticky;right:0;z-index:1}
+#daily .wrap table th:last-child,#daily .wrap table tfoot td:last-child{z-index:3}
+@media(max-width:580px){#picker{padding:14px}#choices b{min-width:67px;max-width:82px;overflow-wrap:anywhere}.filters input{font-size:16px}#daily .wrap table td,#daily .wrap table th{min-width:76px}#daily .wrap table th:last-child,#daily .wrap table td:last-child{padding-right:9px}}
+</style>
+<dialog id=picker aria-labelledby=picktitle>
+<div class=flex><strong id=picktitle>Choose gold funds</strong><button id=cancel aria-label="Close fund picker">✕</button></div>
+<p>Search BOLD’s ETFs, trusts and exchange-traded products. Your selection stays in this browser.</p>
+<div class=filters><input id=search type=search aria-label="Search funds" placeholder="Ticker, fund or issuer"><select id=country aria-label="Listing market"><option value="">All markets</option></select></div>
+<div class="flex opts"><button id=defaults>U.S. seven</button><button id=allmatches>Add matches</button><button id=clear>Clear</button><label><input type=checkbox id=only> Selected only</label></div>
+<div id=choices></div>
+<div class="flex applybar"><span id=count aria-live=polite></span><button id=apply>Apply selection</button></div>
+</dialog>
+<main>
+<header>
+<strong class=brand><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#ffda88" d="M3 26l5-9h9l-5 9zm12 0 5-9h9l-5 9zM10 14l5-9h9l-5 9z"/><path fill="#b48943" d="M25 6l4 8h-8zm5 12 4 8h-8z"/></svg>Gold Flow</strong>
+<nav id=views aria-label="Dashboard sections">
+<button data-view="daily"><svg viewBox="0 0 24 24"><path d="M3 12h18M6 9V4m6 11v6m6-12V2"/></svg>Daily flows</button>
+<button data-view="heat"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Fund heatmap</button>
+<button data-view="markets"><svg viewBox="0 0 24 24"><path d="M2 18l7-8 5 4 8-10m-7 0h7v7"/></svg>Gold & FX</button>
+</nav>
+<div class="flex actions"><button id=theme>Pure black</button><button id=share>Share</button><button id=refresh aria-label="Refresh data" title="Refresh data"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button></div>
+</header>
+<div class=meta><span><span id=scope></span> &nbsp; / &nbsp; <span id=asof></span></span><span id=check>Saved snapshot</span></div>
+<div id=notice role=status></div>
+<section class=intro><div><h1 id=heading></h1><p id=purpose></p></div>
+<div class=flex><button id=more>+ More</button><div class=units id=region><button id=us>Selected</button><button id=world>Global</button></div><div class=units><button class=on id=oz>Troy oz</button><button id=usd>USD</button></div></div></section>
+<div id=dataStatus role=status></div><details id=guide><summary>How to use this tab</summary><div id=tips></div></details>
+<div id=heat hidden><p id=breadth></p><br>
+<section><strong>Holdings by fund</strong><small id=heatDate></small></section>
+<p>Periods use calendar days. Stronger color means a larger change within that column.</p>
+<div class=wrap><table><thead><tr><th>Fund</th><th>Latest</th><th>7 days</th><th>30 days</th><th>90 days</th></tr></thead><tbody id=heatrows></tbody></table></div>
+
+</div>
+<div id=markets hidden>
+<section><strong>Price and holdings</strong><small id=compareDate></small></section>
+<p>Compare the percentage change in gold with the net change in holdings over the same reporting days.</p><div class=wrap><table><thead><tr><th>Reports</th><th>Gold return</th><th>Net change</th><th>Direction</th></tr></thead><tbody id=compare></tbody></table></div>
+<p id=goldrange></p>
+<div class=twocol>
+<div><section><strong>FX reference rates</strong><small id=fxdate></small></section>
+<div class=wrap><table><thead><tr><th>Pair</th><th>Rate</th><th>1 day</th><th>5 days</th><th>20 days</th></tr></thead><tbody id=fxrows></tbody></table></div>
+<p>Derived from <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank">ECB euro reference rates ↗</a>. Indicative daily levels only. Change measures the first currency against the second.</p></div>
+<div><section><strong>U.S. 10-year rates</strong><small id=ratedate></small></section>
+<div class=wrap><table><thead><tr><th>Measure</th><th>Level</th><th>1 day</th><th>5 days</th><th>20 days</th></tr></thead><tbody id=raterows></tbody></table></div>
+<p>Changes in basis points. Estimated real yield equals the nominal yield less breakeven inflation. Source &nbsp; <a href="https://bold.report/data-api" target="_blank">BOLD ↗</a></p>
+<small>Each market uses its own reporting days. Gold returns use reported dollar prices per troy ounce. Direction compares the signs of price returns and holdings changes over the same period.</small></div></div>
+</div>
+<div id=daily><article>
+<div class=summary><small>Latest daily change</small><h2 id=net></h2><span id=detail></span>
+<div class=stats><div><small>Gold / oz</small><b id=price></b></div><div><small>5-day net</small><b id=five></b></div><div><small>Streak</small><b id=run></b></div><div><small>vs. 20-day avg.</small><b id=ratio></b></div></div></div>
+<div class=plot><div class=flex><strong id=period></strong><div class=key><span>Increase</span><span>Decrease</span><span>Gold price</span></div></div>
+<div class=bars id=chart></div><div class=flex><small id=first></small><small id=tip></small><small id=last></small></div></div>
+</article>
+
+<nav><strong>Daily breakdown</strong><div class=flex><select id=range aria-label="Reporting dates"><option value=10>Last 10 days</option><option value=30>Last 30 days</option><option value=90>Last 90 days</option><option value=365>Last 365 days</option><option value=1100>All available</option></select><button id=download>↓ &nbsp; Export CSV</button></div></nav>
+<div class=wrap><table><thead id=head></thead><tbody id=bodyrows></tbody><tfoot id=foot></tfoot></table></div>
+<details id=summary><summary>Period statistics &nbsp; · &nbsp; <span id=complete></span></summary><p>Daily averages, highs and lows for the chosen range. Missing reports leave the affected summary blank. Averages are rounded to the nearest ounce or dollar.</p><div class=wrap><table><thead id=summaryHead></thead><tbody id=summaryRows></tbody></table></div></details>
+</div><footer><a href="/source">Project files ↗</a> &nbsp; · &nbsp; Source &nbsp; <a href="https://bold.report/gold/fund-flows" target=_blank>The BOLD Report ↗</a> &nbsp;·&nbsp; Holdings changes can include expenses. They are a proxy for flows. A dash indicates missing data.
+<details><summary>Data sources and calculations</summary><p>Use + More to choose from BOLD’s gold products. The default selection is seven U.S. funds. Codes follow BOLD’s listings. These are daily holdings changes, not intraday cash flows. Global uses the difference between consecutive worldwide holdings totals from BOLD. Global USD is that change multiplied by the reported gold price. Other funds equals Global less your selected funds. Global already includes your selection. Rounding can leave a small residual, even with every fund selected. </p><p>Each fund column uses BOLD’s daily change in reported holdings and its corresponding USD value. Changes can include fund expenses. These figures are a proxy for flows, not confirmed cash subscriptions or GC futures positions. Green means an increase and red a decrease. A dash means unavailable. Incomplete totals are withheld. Values are rounded for display. Export CSV for source precision. </p><p>The chart shows up to 30 of the selected reporting days. The gold line uses its own range over the displayed dates. Streaks count consecutive reports with the same sign. Size compares the absolute change to the mean absolute change over the preceding 20 reports. A 2× move or larger is flagged. </p><p>Source checks can be cached for 30 minutes. Extra funds refresh on demand. All dates are reporting dates.</p></details></footer></main><div id=pop hidden></div>
+<script>
+const saved=__DATA__,el=id=>document.getElementById(id)
+let baseRows=saved,rows=saved,unit=0,visible=[]
+const sum=a=>a.every(Number.isFinite)?a.reduce((x,y)=>x+y,0):null
+function fmt(n,full=false){if(n==null)return '—';let a=Math.abs(n),k=full?1:a>=1e9?1e9:a>=1e6?1e6:a>=1e3?1e3:1;return (n>0?'+':n<0?'−':'')+(unit?'$':'')+(a/k).toLocaleString('en-US',{maximumFractionDigits:k===1?0:2})+({1:'',1000:'K',1000000:'M',1000000000:'B'}[k])}
+const cls=n=>n>0?'up':n<0?'down':''
+function row(a){return '<tr><td>'+a[0]+'</td>'+a.slice(1).map(n=>'<td class="'+cls(n)+'" title="'+fmt(n,true)+'">'+fmt(n)+'</td>').join('')+'</tr>'}
+const get=k=>{try{return localStorage.getItem(k)}catch{}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
+const catalog=__CATALOG__,ids=Object.keys(catalog),defaults=ids.slice(0,7)
+const marketsByCode={us:'United States',in:'India',uk:'United Kingdom',za:'South Africa',au:'Australia',br:'Brazil',ca:'Canada',ch:'Switzerland',cn:'China',de:'Germany',fr:'France',hk:'Hong Kong',jp:'Japan',kr:'South Korea',nl:'Netherlands',sa:'Saudi Arabia',th:'Thailand'}
+const symbol=id=>id.startsWith('us-')?id.slice(3).toUpperCase():id.slice(3).toUpperCase()+' · '+id.slice(0,2).toUpperCase()
+let chosen=defaults.slice(),draft=new Set(),extra={},loading=new Set(),funds=[],names=[]
+try{let a=JSON.parse(get('chosen5'));if(Array.isArray(a)&&a.length&&a.every(k=>ids.includes(k)))chosen=[...new Set(a)]}catch{}
+function valuesFor(r,id){const i=defaults.indexOf(id);return i>=0?r[i+1]:extra[id]?.data?.[r[0]]||[null,null]}
+function matching(){
+ const q=el('search').value.trim().toLowerCase(),market=el('country').value
+ return ids.filter(id=>(!market||id.startsWith(market+'-'))&&(!el('only').checked||draft.has(id))&&(id+' '+catalog[id]+' '+marketsByCode[id.split('-')[0]]+(id==='in-gbees'?' goldbees':'')).toLowerCase().includes(q))
+}
+function updateCount(){
+ el('count').textContent=draft.size+' of '+ids.length+' selected'
+ el('apply').disabled=!draft.size
+}
+function choices(){
+ const hits=matching()
+ el('choices').replaceChildren(...hits.map(id=>{
+ const label=document.createElement('label'),box=document.createElement('input'),ticker=document.createElement('b'),name=document.createElement('span')
+ box.type='checkbox';box.checked=draft.has(id);ticker.textContent=symbol(id);name.textContent=catalog[id]
+ box.onchange=()=>{if(box.checked)draft.add(id);else draft.delete(id);updateCount();if(el('only').checked)choices()}
+ label.append(box,ticker,name);return label
+ }))
+ if(!hits.length)el('choices').textContent='No matches. Try another name or market.'
+ updateCount()
+}
+for(const [code,name] of Object.entries(marketsByCode).sort((a,b)=>a[1].localeCompare(b[1])))if(ids.some(id=>id.startsWith(code+'-')))el('country').add(new Option(name,code))
+el('more').onclick=()=>{draft=new Set(chosen);el('search').value='';el('country').value='';el('only').checked=false;choices();el('picker').showModal();el('search').focus()}
+el('cancel').onclick=()=>el('picker').close()
+el('search').oninput=el('country').onchange=el('only').onchange=choices
+el('defaults').onclick=()=>{draft=new Set(defaults);el('search').value='';el('country').value='';choices()}
+el('allmatches').onclick=()=>{matching().forEach(id=>draft.add(id));choices()}
+el('clear').onclick=()=>{draft.clear();el('only').checked=false;choices()}
+el('apply').onclick=()=>{
+ if(!draft.size)return
+ chosen=[...draft];set('chosen5',JSON.stringify(chosen));globalView=false;el('picker').close()
+ document.querySelector('#daily .wrap').scrollTo(0,0);render();loadSelected()
+}
+let timerRender
+async function loadSelected(){
+ const queue=chosen.filter(id=>!defaults.includes(id)&&!loading.has(id)&&(!extra[id]?.checked||Date.now()-extra[id].checked>=600000))
+ for(const id of queue){
+ if(!extra[id])try{const cached=JSON.parse(get('archive5-'+id));if(cached?.data)extra[id]={...cached,fallback:true}}catch{}
+ loading.add(id)
+ }
+ if(!queue.length)return
+ render()
+ async function next(){
+ while(queue.length){
+ const id=queue.shift()
+ if(!chosen.includes(id)){loading.delete(id);continue}
+ try{
+ const r=await fetch('/fund/'+id,{signal:AbortSignal.timeout(32000)})
+ if(!r.ok)throw Error()
+ const obj=await r.json()
+ if(!obj.latest||obj.latest<(extra[id]?.latest||''))throw Error()
+ extra[id]={...obj,checked:Date.now()};set('archive5-'+id,JSON.stringify(obj))
+ }catch{extra[id]={...extra[id],fallback:true}}
+ finally{loading.delete(id);clearTimeout(timerRender);timerRender=setTimeout(render,150)}
+ }
+ }
+ await Promise.all(Array.from({length:4},next))
+}
+function rangeSummary(){
+ const matrix=visible[0].slice(1).map((_,i)=>visible.map(r=>r[i+1]))
+ el('summaryHead').innerHTML='<tr><th>Measure</th>'+labels.map(x=>'<th>'+x+'</th>').join('')+'</tr>'
+ el('summaryRows').innerHTML=[['Daily average',a=>Math.round(sum(a)/a.length)],['Highest day',a=>Math.max(...a)],['Lowest day',a=>Math.min(...a)]].map(([title,fn])=>row([title,...matrix.map(a=>sum(a)==null?null:fn(a))])).join('')
+ el('complete').textContent=matrix.at(-1).filter(Number.isFinite).length+' of '+visible.length+' complete days'
+}
+
+let globalView=get('view')==='global',failed=[],labels=[]
+unit=get('unit')==='1'?1:0
+function theme(on){document.body.classList.toggle('black',on);el('theme').setAttribute('aria-pressed',on);el('theme').textContent=on?'✓ Pure black':'Pure black';set('black',on)}
+theme(get('black')==='true')
+el('theme').onclick=()=>theme(!document.body.classList.contains('black'))
+el('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+'/');el('share').textContent='Link copied';setTimeout(()=>el('share').textContent='Share',1800)}catch{prompt('Copy dashboard URL',location.origin+'/')}}
+function hide(){el('pop').hidden=true}
+function headers(){
+ labels=globalView?['Selected',chosen.length===ids.length?'Residual':'Other funds','Global net']:[...funds,'Net total']
+ const h=el('head');h.innerHTML='<tr><th>Date</th>'+labels.map(f=>'<th><button class=ticker>'+f+'</button></th>').join('')+'</tr>'
+ const all='https://bold.report/gold/fund-flows'
+ h.querySelectorAll('button').forEach((b,i)=>{
+ const label=globalView?['Combined change for the funds you selected','Global total minus your selection. Includes rounding differences.','Worldwide gold holdings change including your selection'][i]:names[i]||'Combined change for the funds you selected'
+ b.setAttribute('aria-label',labels[i]+' · '+label)
+ const open=()=>{const p=el('pop'),r=b.getBoundingClientRect();p.textContent=label;const link=document.createElement('a');link.href=!globalView&&i<chosen.length?'https://bold.report/etfs/gold/'+chosen[i]:all;link.target='_blank';link.textContent='View on BOLD ↗';p.append(link);p.hidden=false;p.style.left=Math.max(5,Math.min(innerWidth-p.offsetWidth-6,r.left))+'px';p.style.top=(r.bottom+p.offsetHeight+12<innerHeight?r.bottom+8:r.top-p.offsetHeight-8)+'px'}
+ b.onclick=b.onfocus=b.onmouseenter=open
+ b.onmouseleave=()=>setTimeout(()=>{if(!el('pop').matches(':hover')&&!document.querySelector('.ticker:hover')&&document.activeElement!==b)hide()},180)
+ })
+}
+el('pop').onmouseleave=hide
+document.addEventListener('click',e=>{if(!e.target.closest('.ticker,#pop'))hide()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()})
+document.addEventListener('scroll',hide,true)
+function metric(id,v,c){el(id).textContent=v;el(id).className=cls(c)}
+let markets=__MARKETS__
+try{let m=JSON.parse(get('markets3'));if(m?.fx?.length>20&&m?.rates?.length>20&&m.fx[0][0]>=markets.fx[0][0]&&m.rates[0][0]>=markets.rates[0][0])markets=m}catch{}
+const guides={
+ daily:['Gold ETF flows','See how much gold funds added or shed each day. Choose funds with + More. Data updates daily.',
+ ['Choose coverage','Use + More to select funds. Selected sums only those funds. Global includes your selection and the rest of BOLD’s coverage.'],
+ ['Read the chart','Green bars show increases and red bars show decreases. The gold line tracks price on its own scale. Compare direction, not height.'],
+ ['Check the breakdown','Choose a date range for the table and CSV. Hover or tap a ticker for the full fund name. A dash means a report is missing.']],
+ heat:['Fund heatmap','Compare your selected funds. Read across a row to see whether recent changes continued over longer periods.',
+ ['Read the colors','Green means holdings increased and red means they decreased. Each column has its own color scale.'],
+ ['Compare fund sizes','The numbers show absolute changes. Large funds can dominate, so use the figures to compare amounts across periods.'],
+ ['Check breadth','Count how many funds rose or fell over seven calendar days. One large fund can move the total even when most funds move the other way.']],
+ markets:['Gold & FX','Compare gold returns with ETF holdings, then check how currencies and U.S. yields moved over similar periods.',
+ ['Compare direction','Both up or both down means price and holdings moved together. Opposite means they diverged. This comparison describes the past.'],
+ ['Read currency pairs','A positive EUR/USD return means the euro gained against the dollar. Each pair shows the first currency in units of the second.'],
+ ['Read yields','A rise of 10 basis points equals 0.10 percentage points. Each market follows its own reporting calendar. Check the dates before comparing.']]
+}
+function intro(id){
+ const [heading,purpose,...tips]=guides[id]
+ el('heading').textContent=heading;el('purpose').textContent=purpose
+ el('tips').innerHTML=tips.map(([a,b])=>'<div><b>'+a+'</b><p>'+b+'</p></div>').join('')
+ el('region').hidden=id==='heat'
+ el('scope').textContent=globalView&&id!=='heat'?'Worldwide · includes selection':chosen.length+' of '+ids.length+' funds selected'
+ document.title=heading+' | Gold Flow'
+}
+function scrollFrame(box,page=false){
+ const frame=document.createElement('div')
+ if(page){frame.className='frame pageScroll';document.body.append(frame)}else{
+ frame.className='frame';box.before(frame);frame.append(box)
+ box.tabIndex=0;box.setAttribute('role','region')
+ box.setAttribute('aria-label',box.querySelector('tbody').id.replace('bodyrows','Daily fund flows').replace('heatrows','Fund heatmap').replace('fxrows','Currency pairs').replace('raterows','US yields').replace('compare','Gold comparison'))
+ }
+ let timer,drag=false
+ const sync=['y','x'].map(axis=>{
+ const vert=axis==='y',thumb=document.createElement('div'),dim=vert?'height':'width',pos=vert?'scrollTop':'scrollLeft',coord=vert?'clientY':'clientX'
+ thumb.className='indicator '+axis;thumb.setAttribute('aria-hidden','true');frame.append(thumb)
+ let ratio=0
+ function place(){
+ const size=vert?box.clientHeight:box.clientWidth,total=vert?box.scrollHeight:box.scrollWidth
+ thumb.hidden=total<=size+1||!size
+ if(thumb.hidden)return
+ const length=Math.max(30,(size-16)*size/total)
+ ratio=(size-16-length)/(total-size)
+ thumb.style[dim]=length+'px';thumb.style.transform='translate'+axis.toUpperCase()+'('+(9+ratio*box[pos])+'px)'
+ }
+ thumb.onpointerdown=e=>{if(!ratio)return;e.preventDefault();drag=true;thumb.setPointerCapture(e.pointerId);let x=e[coord],from=box[pos];thumb.onpointermove=m=>box[pos]=from+(m[coord]-x)/ratio}
+ thumb.onlostpointercapture=()=>{drag=false;thumb.onpointermove=null;flash()}
+ return place
+ })
+ function flash(){sync.forEach(fn=>fn());frame.classList.add('moving');clearTimeout(timer);timer=setTimeout(()=>{if(!drag)frame.classList.remove('moving')},850)}
+ const target=page?window:box
+ target.addEventListener('scroll',flash,{passive:true})
+ target.addEventListener('pointermove',e=>{const r=frame.getBoundingClientRect();if(r.right-e.clientX<12||(!page&&r.bottom-e.clientY<12))flash()})
+ box.onfocus=flash
+ const observer=new ResizeObserver(()=>sync.forEach(fn=>fn()));observer.observe(box);observer.observe(page?document.body:box.firstElementChild)
+}
+document.querySelectorAll('.wrap').forEach(b=>scrollFrame(b));scrollFrame(document.documentElement,true)
+
+function switchPanel(id){
+ if(!['daily','heat','markets'].includes(id))id='daily'
+ document.querySelectorAll('[data-view]').forEach(b=>{const on=b.dataset.view===id;el(b.dataset.view).hidden=!on;b.setAttribute('aria-pressed',on)})
+ document.body.dataset.panel=id;intro(id);set('panel',id);hide()
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>switchPanel(b.dataset.view))
+switchPanel(get('panel'))
+const pct=x=>Number.isFinite(x)?(x>0?'+':'')+x.toFixed(2)+'%':'—'
+function panels(data){
+ const d=rows[0][0],today=Date.parse(d),u=unit?'USD':'troy oz'
+ const intervals=[1,7,30,90].map(days=>rows.filter(r=>today-Date.parse(r[0])<days*86400000))
+ const grid=funds.map((_,i)=>intervals.map(block=>sum(block.map(r=>valuesFor(r,chosen[i])[unit]))))
+ const peaks=grid[0].map((_,j)=>Math.max(1,...grid.map(r=>Math.abs(r[j]))))
+ el('heatDate').textContent=d+' · '+u
+ el('heatrows').innerHTML=grid.map((values,i)=>'<tr><td><a target="_blank" title="'+names[i]+'" href="https://bold.report/etfs/gold/'+chosen[i]+'">'+funds[i]+'</a><small>'+names[i]+'</small></td>'+values.map((x,j)=>'<td class="'+cls(x)+'" title="'+fmt(x,true)+'" style="background:rgba('+(x>0?'22,178,135':'233,61,89')+','+(x?0.05+0.31*Math.sqrt(Math.abs(x)/peaks[j]):0)+')">'+fmt(x)+'</td>').join('')+'</tr>').join('')
+ const week=grid.map(r=>r[1])
+ el('breadth').textContent='7-day breadth · '+week.filter(x=>x>0).length+' up · '+week.filter(x=>x<0).length+' down · '+week.filter(x=>x===0).length+' unchanged · '+week.filter(x=>x==null).length+' incomplete'
+ el('compareDate').textContent=(globalView?'Global':chosen.length+' selected')+' · '+d+' · '+u
+ const gold=rows[0][8][1]
+ el('compare').innerHTML=[1,5,20,60].map(n=>{
+ const net=sum(data.slice(0,n).map(r=>r.at(-1))),base=rows[n][8][1],change=gold&&base?(gold/base-1)*100:null
+ const text=net==null||change==null?'—':!change||!net?'Flat':Math.sign(net)!==Math.sign(change)?'Opposite':change>0?'Both up':'Both down'
+ return '<tr><td>'+n+'</td><td class="'+cls(change)+'">'+pct(change)+'</td><td class="'+cls(net)+'">'+fmt(net)+'</td><td>'+text+'</td></tr>'
+ }).join('')
+ const series=rows.slice(0,20).map(r=>r[8][1]),hi=Math.max(...series),lo=Math.min(...series)
+ el('goldrange').textContent=series.every(Number.isFinite)?'20-report gold range · $'+lo.toFixed(2)+' to $'+hi.toFixed(2)+(hi>lo?' · Latest price is '+Math.round(100*(gold-lo)/(hi-lo))+'% of the way from low to high.':''):'Incomplete gold price history'
+ const {fx,rates}=markets
+ function dateText(a){return a[0][0]+(Date.now()-Date.parse(a[0][0])>5*86400000?' · Delayed':'')}
+ el('fxdate').textContent=dateText(fx);el('ratedate').textContent=dateText(rates)
+ el('fxrows').innerHTML=['EUR/USD','GBP/USD','AUD/USD','USD/JPY','USD/CHF','USD/CAD','USD/INR'].map((name,i)=>{
+ let x=fx[0][i+1]
+ return '<tr><td>'+name+'</td><td>'+x.toFixed(i===3?3:4)+'</td>'+[1,5,20].map(n=>{let y=(x/fx[n][i+1]-1)*100;return '<td class="'+cls(y)+'">'+pct(y)+'</td>'}).join('')+'</tr>'
+ }).join('')
+ el('raterows').innerHTML=['Nominal','Breakeven','Est. real'].map((name,i)=>{
+ const value=r=>i===2?r[1]-r[2]:r[i+1],x=value(rates[0])
+ return '<tr><td>'+name+'</td><td>'+x.toFixed(2)+'%</td>'+[1,5,20].map(n=>{let bp=Math.round((x-value(rates[n]))*100);return '<td class="'+cls(bp)+'">'+(bp>0?'+':'')+bp+' bp</td>'}).join('')+'</tr>'
+ }).join('')
+}
+
+function render(){
+ const additional=new Set(chosen.map(id=>extra[id]?.latest).filter(d=>d&&d>baseRows[0][0]&&/^\d{4}-\d\d-\d\d$/.test(d)))
+ rows=[...[...additional].sort().reverse().map(d=>[d,...defaults.map(()=>[null,null]),[null,null,null]]),...baseRows].slice(0,1100)
+ funds=chosen.map(symbol);names=chosen.map(k=>catalog[k]);hide();headers()
+ el('us').textContent='Selected ('+chosen.length+')'
+ const waiting=chosen.filter(id=>loading.has(id)),cached=chosen.filter(id=>extra[id]?.fallback&&!loading.has(id)),missing=chosen.filter(id=>!loading.has(id)&&valuesFor(rows[0],id)[unit]==null)
+ const status=el('dataStatus')
+ status.textContent=[waiting.length?'Fetching '+waiting.length+' fund reports…':'',cached.length?'Refresh unavailable for '+cached.map(symbol).join(', ')+'. Showing saved data where available.':'',missing.length?'Missing on '+rows[0][0]+': '+missing.map(symbol).join(', ')+'. Affected totals withheld.':''].filter(Boolean).join(' ')
+ if(chosen.includes('us-gld')&&rows.some(r=>r[0]==='2026-12-11')){
+ const info=document.createElement('details'); info.innerHTML='<summary>GLD source difference · 11 Dec 2026</summary><p>BOLD’s daily GLD changes differ from changes in SPDR’s published holdings in a December spot check. All fund totals use BOLD consistently. Verify GLD against the <a href="https://www.spdrgoldshares.com/usa/gld/" target="_blank">SPDR historical archive ↗</a> before relying on it.</p>';status.append(info)
+ }
+ 
+ intro(document.body.dataset.panel)
+ for(const [key,on] of Object.entries({us:!globalView,world:globalView,oz:!unit,usd:!!unit}))el(key).setAttribute('aria-pressed',on);el('us').classList.toggle('on',!globalView);el('world').classList.toggle('on',globalView)
+ const prices=new Map(rows.map(r=>[r[0],r[8][1]])),price=d=>prices.get(d)==null?'—':'$'+prices.get(d).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+ const data=rows.map(r=>{let us=chosen.map(id=>valuesFor(r,id)[unit]),total=sum(us),[g,p]=r[8],net=unit?(g==null||p==null?null:Math.round(g*p)):g;return globalView?[r[0],total,net==null||total==null?null:net-total,net]:[r[0],...us,total]})
+ panels(data)
+ visible=data.slice(0,+el('range').value);rangeSummary()
+ const latest=data[0],n=latest.at(-1),v=latest.slice(1,-1)
+ el('asof').textContent='As of '+latest[0];metric('net',fmt(n,true)+(unit?'':' oz'),n)
+ el('detail').textContent=globalView?'Worldwide · includes selection':v.filter(x=>x>0).length+' up · '+v.filter(x=>x<0).length+' down · '+v.filter(x=>x===0).length+' flat'
+ el('notice').textContent=[failed.length?'Could not refresh '+failed.join(', ')+'. Showing available reports.':'',Date.now()-Date.parse(latest[0])>5*86400000?'Latest report is over five days old.':'',latest.includes(null)?'Some reports are pending.':''].filter(Boolean).join(' ')
+ el('price').textContent=price(latest[0])
+ let f=sum(data.slice(0,5).map(r=>r.at(-1)));metric('five',fmt(f),f)
+ let streak=0;for(let r of data){if(n==null||r.at(-1)==null||Math.sign(r.at(-1))!==Math.sign(n))break;streak++}
+ metric('run',streak?streak+' '+(n>0?'up':n<0?'down':'flat'):'—',n)
+ let total20=sum(data.slice(1,21).map(r=>r.at(-1)==null?null:Math.abs(r.at(-1)))),ratio=total20&&n!=null?20*Math.abs(n)/total20:null
+ metric('ratio',ratio==null?'—':ratio.toFixed(2)+'×'+(ratio>=2?' · Unusual':''),ratio>=2?n:0)
+ el('bodyrows').innerHTML=visible.map(row).join('')
+ el('download').disabled=waiting.length>0;el('foot').innerHTML=row(['Total',...latest.slice(1).map((_,i)=>sum(visible.map(r=>r[i+1])))])
+ let a=visible.slice(0,30).reverse(),max=Math.max(1,...a.map(r=>Math.abs(r.at(-1))))
+ el('period').textContent='Daily net change · '+a.length+' reporting days';el('first').textContent=a[0][0];el('last').textContent=latest[0];el('tip').textContent=''
+ el('chart').onmouseleave=()=>el('tip').textContent='';el('chart').replaceChildren(...a.map(r=>{let b=document.createElement('button'),x=r.at(-1);const info=r[0]+'  '+fmt(x,true)+' · Gold '+price(r[0]);b.setAttribute('aria-label',info);b.onfocus=b.onmouseenter=b.onclick=()=>el('tip').textContent=info;b.innerHTML='<i style="'+(x>0?'bottom':'top')+':50%;background:'+(x>0?'#39d6af':x<0?'#ff707c':'#8892a0')+';height:'+(x==null?0:Math.max(1,Math.abs(x)/max*47))+'%"></i>';return b}))
+ ;['oz','usd'].forEach((id,i)=>el(id).classList.toggle('on',i===unit));
+ let ps=a.map(r=>prices.get(r[0])),valid=ps.filter(Number.isFinite),lo=Math.min(...valid),hi=Math.max(...valid)
+ const path=ps.map((p,i)=>p==null?'':((!i||ps[i-1]==null)?'M':'L')+(i+.5)*100/a.length+' '+(hi===lo?50:95-90*(p-lo)/(hi-lo))).join(' ')
+ el('chart').insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="'+path+'" fill="none" stroke="#f6c979" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>')
+ set('unit',unit);set('view',globalView?'global':'us')
+}
+el('us').onclick=()=>{globalView=false;render()};el('world').onclick=()=>{globalView=true;render()}
+el('range').onchange=()=>{document.querySelector('#daily .wrap').scrollTop=0;render()};el('oz').onclick=()=>{unit=0;render()};el('usd').onclick=()=>{unit=1;render()}
+el('download').onclick=()=>{let a=document.createElement('a'),u=unit?'USD':'oz';a.href=URL.createObjectURL(new Blob([['Date',...labels.map(x=>x+' ('+u+')'),'Gold USD/oz'].join(',')+'\n'+visible.map((r,i)=>[...r,rows[i][8][1]].join(',')).join('\n')],{type:'text/csv'}));a.download='Gold-'+(globalView?'global':'selected')+'-'+rows[0][0]+'-'+u+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+async function refresh(){
+ loadSelected()
+ el('refresh').disabled=true;el('check').textContent='Checking sources…'
+ try{const res=await fetch('/reports.json',{signal:AbortSignal.timeout(55000)});let d=await res.json();if(!res.ok||d.rows[0][0]<baseRows[0][0]||d.failed.length===10)throw Error()
+ if(d.markets){markets=d.markets;set('markets3',JSON.stringify(markets))}
+ baseRows=d.rows;failed=d.failed;set('gold2',JSON.stringify(baseRows));render();el('check').textContent='Core data checked '+new Date(d.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' IST'
+ }catch{el('check').textContent='Refresh unavailable · saved data'}finally{el('refresh').disabled=false}
+}
+try{let cache=JSON.parse(get('gold2'));if(cache?.[0][0]>=saved[0][0])baseRows=cache}catch{}
+render();refresh();setInterval(()=>{if(!document.hidden)refresh()},1800000)
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!el("refresh").disabled)refresh()})
+</script></html>

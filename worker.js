@@ -1,0 +1,80 @@
+const pendingFunds=new Map()
+async function extraFund(id,bucket){
+ const file='funds/'+id+'.json'
+ let old
+ try{old=await (await bucket?.get(file))?.json()}catch{}
+ if(old&&Date.now()-old.time<1800000)return old
+ const fallback=old?.data||backups[id]||{}
+ const latest=x=>Object.keys(x).sort().at(-1)
+ try{
+ const res=await fetch('https://bold.report/etfs/gold/'+id+'/',{signal:AbortSignal.timeout(22000)})
+ if(!res.ok)throw Error()
+ const fresh=parse(await res.text(),id)
+ if(!latest(fresh)||latest(fresh)<latest(fallback))throw Error()
+ const data=Object.fromEntries(Object.entries({...fallback,...fresh}).sort((a,b)=>a[0].localeCompare(b[0])).slice(-1100))
+ const value={data,time:Date.now(),latest:latest(data)}
+ try{await bucket?.put(file,JSON.stringify(value))}catch{}
+ return value
+ }catch{return {data:fallback,time:old?.time||null,latest:latest(fallback),fallback:true}}
+}
+let memory,pending
+const key='daily-v3.json'
+async function read(bucket){
+ if(!bucket)return memory
+ try{return await (await bucket.get(key))?.json()||memory||await (await bucket.get('daily-v2.json'))?.json()}catch{return memory}
+}
+async function update(bucket){
+ const old=await read(bucket)
+ if(old?.markets&&Date.now()-old.time<(old.failed.length?1200000:1800000))return memory=old
+ const failed=[]
+ async function load(f){
+ try{
+ const res=await fetch('https://bold.report/'+(f==='Global'?'api/v1/gold/funds/units.csv':'etfs/gold/us-'+f.toLowerCase()+'/'),{signal:AbortSignal.timeout(23000)})
+ if(!res.ok)throw Error()
+ const page=await res.text()
+ const data=f==='Global'?worldwide(page):parse(page,f)
+ if(Object.keys(data).length<365||Object.keys(data).sort().at(-1)<(old?.rows||seed).find(r=>r[list.indexOf(f)+1][0]!=null)?.[0])throw Error()
+ return data
+ }catch{failed.push(f);return null}
+ }
+ async function market(id,url,parseSeries){
+ const previous=old?.markets?.[id]||marketSeed[id]
+ try{
+ const res=await fetch(url,{signal:AbortSignal.timeout(26000)})
+ if(!res.ok)throw Error()
+ const a=parseSeries(await res.text())
+ if(a[0][0]<previous[0][0]||Date.now()-Date.parse(a[0][0])>6*86400000)throw Error()
+ return a
+ }catch{failed.push(id);return previous}
+ }
+ const extra=Promise.all([market('fx','https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml',exchange),market('rates','https://bold.report/api/v1/combined/all.csv',yields)])
+ const values=[]
+ const list=[...funds,'Global']
+ for(let i=0;i<8;i+=4)values.push(...await Promise.all(list.slice(i,i+4).map(load)))
+ const [fx,rates]=await extra
+ const result={markets:{fx,rates},rows:merge(old?.rows||seed,values),time:Date.now(),failed,stored:false}
+ if(bucket&&failed.length<10){
+ try{await bucket.put(key,JSON.stringify({...result,stored:true}));result.stored=true}catch{}
+ }
+ return memory=result
+}
+export default {async fetch(req,env){
+ const path=new URL(req.url).pathname
+ if(path==='/source'||path.startsWith('/source/')||path==='/source.zip')return publicFiles(path)
+ if(path.startsWith('/fund/')){
+ const id=path.slice(6)
+ if(!Object.hasOwn(catalog,id)||!Object.hasOwn(backups,id))return new Response('Unknown fund',{status:404})
+ if(!pendingFunds.has(id))pendingFunds.set(id,extraFund(id,env?.BUCKET).finally(()=>pendingFunds.delete(id)))
+ return Response.json(await pendingFunds.get(id),{headers:{'cache-control':'no-store'}})
+ }
+ if(path==='/reports.json'||path==='/archive-status'){
+ const bucket=env?.BUCKET
+ if(path==='/archive-status'){
+ const a=await read(bucket)
+ return Response.json({stored:!!a?.stored,latest:a?.rows[0][0],time:a?.time,failed:a?.failed,count:a?.rows.length},{headers:{'cache-control':'no-store'}})
+ }
+ if(!memory||Date.now()-memory.time>600000)await (pending??=update(bucket).finally(()=>pending=null))
+ return Response.json(memory,{headers:{'cache-control':'no-store'}})
+ }
+ return new Response(html,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-cache'}})
+}}
