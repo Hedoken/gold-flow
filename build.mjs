@@ -18,3 +18,6 @@ const publicList=[...sources,'catalog.json','snapshot.json','markets.json','back
 const archive=execFileSync('zip',['-q','-X','-',...publicList],{maxBuffer:12*1024*1024})
 const sourceText=Object.fromEntries(sources.map(name=>[name,fs.readFileSync(name,'utf8')]))
 fs.appendFileSync('dist/server/index.js','\nconst sourceText='+JSON.stringify(sourceText)+';const archive64='+JSON.stringify(archive.toString('base64'))+';\n'+fs.readFileSync('files.mjs','utf8'))
+
+fs.mkdirSync('docs',{recursive:true})
+fs.writeFileSync('docs/index.html',html)

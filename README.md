@@ -1,6 +1,6 @@
 # Gold Flow
 
-[Open the dashboard](https://gold-flow-desk-ak14.rifejackrabbit128.chatgpt.site/) · [Browse the source](https://gold-flow-desk-ak14.rifejackrabbit128.chatgpt.site/source)
+[GitHub Pages](https://deskakshat-hash.github.io/gold-flow/) · [Original dashboard](https://gold-flow-desk-ak14.rifejackrabbit128.chatgpt.site/) · [Browse the source](https://gold-flow-desk-ak14.rifejackrabbit128.chatgpt.site/source)
 
 Gold Flow displays changes in gold fund holdings, gold prices, currency reference rates and U.S. yields. Use **+ More** to choose funds. Selection and theme preferences are local to each browser.
 
@@ -26,6 +26,10 @@ Open http://localhost:3000 in a browser. No package installation or API keys are
 - dev.mjs runs the local server. package.json contains the build and start commands.
 
 After edits, rebuild and restart the server. The build refreshes the public files and ZIP together. Only include public content in the build list. Keep credentials, local settings and account identifiers out of published files.
+
+## GitHub Pages
+
+The published dashboard uses the docs directory on main. Run `npm run build` and commit docs/index.html when updating the frontend. GitHub Pages serves that file and the original dashboard provides the daily reports and extra fund histories over HTTPS. The server allows the GitHub Pages origin to read these public responses. Deploy server changes separately to the original host.
 
 ## Hosting
 

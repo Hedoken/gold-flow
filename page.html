@@ -152,9 +152,10 @@ body.black #head button.ticker{background:transparent}
 <nav><strong>Daily breakdown</strong><div class=flex><select id=range aria-label="Reporting dates"><option value=10>Last 10 days</option><option value=30>Last 30 days</option><option value=90>Last 90 days</option><option value=365>Last 365 days</option><option value=1100>All available</option></select><button id=download>↓ &nbsp; Export CSV</button></div></nav>
 <div class=wrap><table><thead id=head></thead><tbody id=bodyrows></tbody><tfoot id=foot></tfoot></table></div>
 <details id=summary><summary>Period statistics &nbsp; · &nbsp; <span id=complete></span></summary><p>Daily averages, highs and lows for the chosen range. Missing reports leave the affected summary blank. Averages are rounded to the nearest ounce or dollar.</p><div class=wrap><table><thead id=summaryHead></thead><tbody id=summaryRows></tbody></table></div></details>
-</div><footer><a href="/source">Project files ↗</a> &nbsp; · &nbsp; Source &nbsp; <a href="https://bold.report/gold/fund-flows" target=_blank>The BOLD Report ↗</a> &nbsp;·&nbsp; Holdings changes can include expenses. They are a proxy for flows. A dash indicates missing data.
+</div><footer><a href="https://github.com/deskakshat-hash/gold-flow">Project files ↗</a> &nbsp; · &nbsp; Source &nbsp; <a href="https://bold.report/gold/fund-flows" target=_blank>The BOLD Report ↗</a> &nbsp;·&nbsp; Holdings changes can include expenses. They are a proxy for flows. A dash indicates missing data.
 <details><summary>Data sources and calculations</summary><p>Use + More to choose from BOLD’s gold products. The default selection is seven U.S. funds. Codes follow BOLD’s listings. These are daily holdings changes, not intraday cash flows. Global uses the difference between consecutive worldwide holdings totals from BOLD. Global USD is that change multiplied by the reported gold price. Other funds equals Global less your selected funds. Global already includes your selection. Rounding can leave a small residual, even with every fund selected. </p><p>Each fund column uses BOLD’s daily change in reported holdings and its corresponding USD value. Changes can include fund expenses. These figures are a proxy for flows, not confirmed cash subscriptions or GC futures positions. Green means an increase and red a decrease. A dash means unavailable. Incomplete totals are withheld. Values are rounded for display. Export CSV for source precision. </p><p>The chart shows up to 30 of the selected reporting days. The gold line uses its own range over the displayed dates. Streaks count consecutive reports with the same sign. Size compares the absolute change to the mean absolute change over the preceding 20 reports. A 2× move or larger is flagged. </p><p>Source checks can be cached for 30 minutes. Extra funds refresh on demand. All dates are reporting dates.</p></details></footer></main><div id=pop hidden></div>
 <script>
+const apiOrigin=location.hostname==='deskakshat-hash.github.io'?'https://gold-flow-desk-ak14.rifejackrabbit128.chatgpt.site':''
 const saved=__DATA__,el=id=>document.getElementById(id)
 let baseRows=saved,rows=saved,unit=0,visible=[]
 const sum=a=>a.every(Number.isFinite)?a.reduce((x,y)=>x+y,0):null
@@ -213,7 +214,7 @@ async function loadSelected(){
  const id=queue.shift()
  if(!chosen.includes(id)){loading.delete(id);continue}
  try{
- const r=await fetch('/fund/'+id,{signal:AbortSignal.timeout(32000)})
+ const r=await fetch(apiOrigin+'/fund/'+id,{signal:AbortSignal.timeout(32000)})
  if(!r.ok)throw Error()
  const obj=await r.json()
  if(!obj.latest||obj.latest<(extra[id]?.latest||''))throw Error()
@@ -236,7 +237,7 @@ unit=get('unit')==='1'?1:0
 function theme(on){document.body.classList.toggle('black',on);el('theme').setAttribute('aria-pressed',on);el('theme').textContent=on?'✓ Pure black':'Pure black';set('black',on)}
 theme(get('black')==='true')
 el('theme').onclick=()=>theme(!document.body.classList.contains('black'))
-el('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+'/');el('share').textContent='Link copied';setTimeout(()=>el('share').textContent='Share',1800)}catch{prompt('Copy dashboard URL',location.origin+'/')}}
+el('share').onclick=async()=>{try{await navigator.clipboard.writeText(new URL('./',location.href).href);el('share').textContent='Link copied';setTimeout(()=>el('share').textContent='Share',1800)}catch{prompt('Copy dashboard URL',new URL('./',location.href).href)}}
 function hide(){el('pop').hidden=true}
 function headers(){
  labels=globalView?['Selected',chosen.length===ids.length?'Residual':'Other funds','Global net']:[...funds,'Net total']
@@ -396,7 +397,7 @@ el('download').onclick=()=>{let a=document.createElement('a'),u=unit?'USD':'oz';
 async function refresh(){
  loadSelected()
  el('refresh').disabled=true;el('check').textContent='Checking sources…'
- try{const res=await fetch('/reports.json',{signal:AbortSignal.timeout(55000)});let d=await res.json();if(!res.ok||d.rows[0][0]<baseRows[0][0]||d.failed.length===10)throw Error()
+ try{const res=await fetch(apiOrigin+'/reports.json',{signal:AbortSignal.timeout(55000)});let d=await res.json();if(!res.ok||d.rows[0][0]<baseRows[0][0]||d.failed.length===10)throw Error()
  if(d.markets){markets=d.markets;set('markets3',JSON.stringify(markets))}
  baseRows=d.rows;failed=d.failed;set('gold2',JSON.stringify(baseRows));render();el('check').textContent='Core data checked '+new Date(d.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' IST'
  }catch{el('check').textContent='Refresh unavailable · saved data'}finally{el('refresh').disabled=false}
