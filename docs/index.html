@@ -135,12 +135,17 @@ button:disabled{opacity:.55;cursor:default}#paging{margin:10px 0}body.black #hea
 <div id=risk role=status></div>
 <div id=issuer>
 <div id=integrity>
-<section><strong>Holdings reconciliation</strong><small>Trade date · troy ounces</small></section>
+<section><strong>SPDR holdings and daily changes</strong><small>Direct from SPDR · troy ounces</small></section>
+<p id=directNotice role=status>Contacting SPDR…</p>
+<div id=directTable hidden><div class=wrap><table><thead><tr><th>Trade date</th><th title="SPDR Gold Shares">GLD held</th><th>GLD change</th><th title="SPDR Gold MiniShares Trust">GLDM held</th><th>GLDM change</th><th>Two-fund change</th></tr></thead><tbody id=directRows></tbody></table></div></div>
+<p>Each browser reads the latest 30 reports directly from World Gold Trust Services LLC. The current balance must agree with SPDR’s historical file. A dash means a missing report or a weekday gap, including holidays. The two-fund change excludes all other ETFs.</p>
+<hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+<section><strong>BOLD vs. issuer records</strong><small>Trade date · troy ounces</small></section>
 <div id=auditCards aria-live=polite></div>
 <p>Each check compares BOLD’s closing balance with the issuer on the same date. A match allows up to 2 oz for rounding. SPDR changes also require adjacent reporting dates and agreement between the issuer’s latest balance and archive. IAU covers balances only.</p>
 <p id=coverage></p>
 <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
-<strong>Read exact SPDR figures privately</strong>
+<strong>Open an SPDR file manually</strong>
 <p>Download the original <a href="https://api.spdrgoldshares.com/api/v1/historical-archive?product=gld&amp;exchange=NYSE&amp;lang=en">GLD workbook ↓</a> or <a href="https://api.spdrgoldshares.com/api/v1/historical-archive?product=gldm&amp;exchange=NYSE&amp;lang=en">GLDM workbook ↓</a>. Choose the unedited file below. It stays in this tab and clears on reload. Only open files you downloaded from SPDR.</p>
 <input type=file accept=".xlsx" id=localFile aria-label="Read SPDR workbook locally">
 <p id=localStatus role=status></p>
@@ -268,6 +273,29 @@ function extraOK(obj){
 }
 function reportOK(d){
  return rowsOK(d?.rows)&&marketsOK(d.markets)&&Number.isFinite(d.time)&&d.time>0&&d.time<=Date.now()+300000&&Array.isArray(d.failed)&&d.failed.every(s=>typeof s==='string')
+}
+
+// Compare internally. Publish status and dates only, never issuer datasets.
+function quantity(x){
+ if(!/^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/.test(x))throw Error('Invalid quantity')
+ const v=Number(x.replaceAll(',',''))
+ if(!(v>0&&v<1e9))throw Error('Invalid ounces')
+ return v
+}
+function issuerPoint(f,body){
+ if(f==='IAU'){
+  const text=body.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ')
+  if(!text.includes('CUSIP 464285204'))throw Error('Wrong trust')
+  const points=[...text.matchAll(/Ounces in Trust ([\d,.]+) as of ([A-Z][a-z]+ \d{1,2}, \d{4})/g)]
+  if(!points.length||points.some(m=>m[0]!==points[0][0]))throw Error('Ambiguous holdings')
+  return [issuerDate(points[0][2]),quantity(points[0][1])]
+ }
+ const {total_ounces:o,total_tonnes:t,metal_entitlement:e,shares_outstanding:s}=JSON.parse(body).data
+ const oz=quantity(o.value),share=quantity(e.value)
+ if(!['GLD','GLDM'].includes(f)||!(f==='GLD'?share>.05&&share<.11:share>.01&&share<.03)||
+  [t,e,s].some(x=>x.date!==o.date)||Math.abs(oz/32150.7465686-quantity(t.value))>0.02||
+  Math.abs(oz/quantity(s.value)-share)>share*0.003)throw Error('Inconsistent units or fund')
+ return [issuerDate(o.date),oz]
 }
 
 function timeout(ms){
@@ -443,6 +471,44 @@ function rangeSummary(){
  el('complete').textContent=matrix.at(-1).filter(Number.isFinite).length+' of '+visible.length+' complete days'
 }
 
+let directPending=false,directTime=0
+async function fetchIssuer(fund){
+ const endpoint='https://api.spdrgoldshares.com/api/v1/'
+ const query='?product='+fund.toLowerCase()+'&exchange=NYSE&lang=en'
+ async function get(part){
+  const r=await fetch(endpoint+part+query,{signal:timeout(23000),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error'})
+  if(!r.ok)throw Error('Unavailable')
+  return r
+ }
+ const [book,summary]=await Promise.all([get('historical-archive').then(r=>r.arrayBuffer()).then(workbook),get('data').then(r=>r.text()).then(s=>issuerPoint(fund,s))])
+ const [date,oz]=book.values.at(-1)
+ if(book.fund!==fund||summary[0]!==date||Math.round(summary[1]*100)!==oz||Date.now()-Date.parse(date)>5*86400000)throw Error('Reports disagree or stale')
+ return new Map(book.values.map(([d,x],i)=>[d,[x==null?null:x/100,dailyOunces(book.values,i)]]).slice(-30))
+}
+async function directReports(force=false){
+ if(directPending||!force&&Date.now()-directTime<600000)return
+ directPending=true
+ el('directNotice').textContent='Checking SPDR balances and archives…'
+ el('directTable').hidden=true
+ try{
+  const tickers=['GLD','GLDM']
+  const reports=await Promise.all(tickers.map(f=>fetchIssuer(f).catch(()=>new Map())))
+  const dates=[...new Set(reports.flatMap(m=>[...m.keys()]))].sort().reverse().slice(0,30)
+  el('directNotice').textContent=reports.map((m,i)=>tickers[i]+' · '+([...m.keys()].at(-1)||'withheld — unavailable, stale or inconsistent')).join('   /   ')
+  function cell(v,flow){
+   const n=v==null?'—':(flow&&v>0?'+':'')+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+   return '<td class="'+(flow?cls(v):'')+'">'+n+'</td>'
+  }
+  el('directRows').innerHTML=dates.map(d=>{
+   const [[a,x],[b,y]]=reports.map(m=>m.get(d)||[null,null])
+   const total=x==null||y==null?null:(Math.round(x*100)+Math.round(y*100))/100
+   return '<tr><td>'+d+'</td>'+cell(a,false)+cell(x,true)+cell(b,false)+cell(y,true)+cell(total,true)+'</tr>'
+  }).join('')
+  el('directTable').hidden=!dates.length
+  el('directTable').querySelector('.wrap').scrollTop=0
+  directTime=reports.every(m=>m.size)?Date.now():0
+ }finally{directPending=false}
+}
 let audit=null,auditTime=0,localBook=null
 const issuerLinks={GLD:'https://www.spdrgoldshares.com/usa/gld/',GLDM:'https://www.spdrgoldshares.com/usa/gldm/',IAU:'https://www.ishares.com/us/products/239561/ishares-gold-trust-fund'}
 function auditPanel(){
@@ -456,7 +522,7 @@ function auditPanel(){
   const match=status==='balance agrees'&&a.date===a.vendor&&dayOK(a.date)&&Date.now()-Date.parse(a.date)<=5*86400000
   flag.textContent=match?'Balance agrees':status==='balance agrees'?'Check unavailable':status[0].toUpperCase()+status.slice(1)
   flag.className=match?'up':status.includes('differs')?'down':'legend'
-  flow.textContent=f==='IAU'?'Daily change unchecked':a?.change||'Daily change unchecked'
+  flow.textContent=f==='IAU'||!a?.change?'Daily change unchecked':'Daily '+a.change
   if(status.includes('differs')||a?.change==='change differs')issues.push(f)
   if(a?.change==='change differs')flow.className='down'
   day.textContent='Issuer '+(a?.date||'—')+'  ·  BOLD '+(a?.vendor||'—')
@@ -473,7 +539,7 @@ function showBook(){
  el('localStatus').textContent=fund+' · File through '+day+(Date.now()-Date.parse(day)>5*86400000?' · Stale file':'')+' · Last 30 rows. Dashes indicate missing data or a gap between weekdays. File authenticity is not verified.'
  el('localRows').innerHTML=values.map((r,i)=>i).slice(-30).reverse().map(i=>{
   const [date,oz]=values[i],change=dailyOunces(values,i),v=lookup.get(date)
-  const comparison=change==null||v==null?'—':Math.abs(v-change)<=2?'Within 2 oz':'Differs'
+  const comparison=change==null||v==null||baseRows[baseRows.findIndex(r=>r[0]===date)+1]?.[0]!==values[i-1]?.[0]?'—':Math.abs(v-change)<=2?'Within 2 oz':'Differs'
   return '<tr><td>'+date+'</td><td>'+(oz==null?'—':format(oz/100))+'</td><td class="'+cls(change)+'">'+(change==null?'—':(change>0?'+':'')+format(change))+'</td><td>'+comparison+'</td></tr>'
  }).join('')
  el('localResult').hidden=false
@@ -516,7 +582,7 @@ function metric(id,v,c){el(id).textContent=v;el(id).className=cls(c)}
 let markets={"fx":[["2026-12-11",1.082,1.2957307945632,0.6533421894813116,161.20147874306838,0.859242144177449,1.4347504621072087,92.42513863216266],["2026-12-10",1.0855,1.3012779016519216,0.6584374620890452,161.19760479041918,0.8589590050667896,1.430677107323814,92.77641639797329],["2026-12-09",1.088,1.3047127952991966,0.659114315139032,161.19485294117646,0.8550551470588235,1.4238051470588233,92.4986213235294],["2026-12-08",1.0846,1.2990777338603425,0.6578117418728773,160.65830721003135,0.8554305734833118,1.4262400885118938,92.54010695187166],["2026-12-07",1.0865,1.2985538424763954,0.6592039800995024,160.43258168430742,0.8521859180855959,1.421721122871606,92.72986654394846],["2026-12-04",1.0801,1.2948820927193603,0.6568353198735101,161.04990278677897,0.8539024164429219,1.4269049162114618,92.97935376354042],["2026-12-03",1.0827,1.298201438848921,0.6616757318340157,160.3491271820449,0.8485268310704719,1.4259721067701119,92.9735845571257],["2026-12-02",1.0856,1.3019128140552856,0.6625167826193091,161.35777450257922,0.8495762711864407,1.42566322770818,92.98913043478261],["2026-12-01",1.0907,1.3055552230587841,0.6649393403645675,159.86980837993949,0.8428532135325938,1.4256899239020813,92.50325479050152],["2026-11-30",1.0894,1.304826925380285,0.661083803628861,159.63833302735452,0.8401872590416744,1.427758399118781,92.30723333945292],["2026-11-27",1.0957,1.3121527112473652,0.6668492483719797,159.54184539563752,0.8357214566030848,1.4244775029661405,93.00355936844028],["2026-11-26",1.0975,1.3103695301773026,0.6635429262394196,159.2619589977221,0.833986332574032,1.4229612756264238,92.4501138952164],["2026-11-25",1.0935,1.3059835184521675,0.6569935111751982,159.32327389117515,0.8308184727937815,1.4257887517146777,92.2350251486054],["2026-11-24",1.0963,1.3097968936678615,0.664142485006361,159.07142205600655,0.8376356836632308,1.432728267809906,92.91890905773967],["2026-11-23",1.0939,1.3073512363605944,0.6616864263247036,159.07304141146355,0.839747691745132,1.4362373160252306,92.91480025596489],["2026-11-20",1.099,1.3124738759180747,0.6665857948686844,158.6442220200182,0.8392174704276615,1.4306642402183805,92.67515923566879],["2026-11-19",1.0992,1.3151314293918472,0.6711442178532178,159.97088791848617,0.8426128093158661,1.4300400291120816,93.29512372634643],["2026-11-18",1.0968,1.316844759274823,0.6731312139437831,159.41830780452224,0.8427242888402626,1.4305251641137855,93.44502188183807],["2026-11-17",1.0989,1.319128503691255,0.6735106643785241,159.2956592956593,0.8402038402038402,1.429065429065429,93.47529347529347],["2026-11-16",1.1014,1.3198322348711802,0.6756640696889761,159.5968767023788,0.8392954421645179,1.4285454875612857,93.92772834574178],["2026-11-13",1.1052,1.3226582414820665,0.6785363457760314,159.99819037278323,0.8384002895403547,1.4258052841114732,94.24312341657618],["2026-11-12",1.1081,1.325557748669179,0.6820755878370061,159.69677826910927,0.8331378034473422,1.4248714014980597,94.0454832596336],["2026-11-11",1.1127,1.330694348106867,0.6859203550733571,159.23429495820977,0.8298732812078727,1.4234744315628651,93.69461669812169],["2026-11-10",1.1214,1.3422706325932132,0.6903472051218911,158.1772784019975,0.8206705903335118,1.4135901551631889,93.92857142857143],["2026-11-09",1.1193,1.341603739661992,0.6893939393939394,157.9469311176628,0.8187259894576968,1.4102564102564104,93.93683552220138],["2026-11-06",1.1165,1.3384882814841457,0.6870769230769231,158.32512315270935,0.8188983430362741,1.406627854903717,93.92252575011196],["2026-11-05",1.1224,1.345916323912079,0.7000561342231648,158.4550962223806,0.8178902352102637,1.3965609408410546,94.47567712045617],["2026-11-04",1.1267,1.3499880182123174,0.7015129817570512,158.24975592438093,0.8154788319872193,1.3935386527025828,94.64080944350758],["2026-11-03",1.1179,1.3410830394203315,0.6983819578934215,158.2878611682619,0.8199302263172019,1.3975310850702212,94.74505769746847],["2026-11-02",1.1216,1.3419478344101459,0.7008247938015495,157.89942938659058,0.819632667617689,1.3973787446504993,94.90950427960058],["2026-10-30",1.1172,1.3398896617893978,0.7024647887323944,157.25026852846403,0.8229502327246688,1.3968850698174007,94.95524525599714],["2026-10-29",1.113,1.3316901576970017,0.7025628077262972,158.05929919137466,0.8285714285714286,1.3995507637017073,95.26909254267744],["2026-10-28",1.1133,1.3287581309303573,0.7032849020846494,157.962813257882,0.8305937303512081,1.4046528339171833,95.22096469954191],["2026-10-27",1.115,1.3328073824380215,0.7032038345105954,157.82062780269058,0.828609865470852,1.4023318385650225,95.12421524663678],["2026-10-26",1.1188,1.3347649725602482,0.7024549507126263,157.44547729710405,0.8261530210940293,1.4028423310690024,95.18546657132642],["2026-10-23",1.1193,1.3368287789031148,0.7022397891963109,156.80335924238364,0.8243545072813365,1.3995354239256679,94.94505494505495],["2026-10-22",1.1205,1.3375910230392742,0.701188986232791,157.04596162427487,0.8220437304774654,1.4033913431503793,94.82284694332887],["2026-10-21",1.1234,1.3401729794214134,0.7033999123411183,157.87787074951044,0.8239273633612249,1.404575396118925,94.46902260993413],["2026-10-20",1.1215,1.3346741562336364,0.6984927752864972,158.12750780205084,0.8236290682122158,1.405082478823005,94.92554614355774],["2026-10-19",1.1225,1.333056231815213,0.6985934777196914,158.24498886414253,0.8250334075723831,1.4073942093541203,94.93006681514476],["2026-10-16",1.1253,1.3335308407892397,0.6958753323851339,158.02008353328,0.8239580556296099,1.4160668266240113,94.96489824935573],["2026-10-15",1.1208,1.3246661151164165,0.6910839807621162,157.9764453961456,0.8302105638829408,1.4206816559600286,95.05781584582441],["2026-10-14",1.1195,1.326657581323695,0.7009579863502599,158.4546672621706,0.8334077713264851,1.4218847699866013,95.15703439035285],["2026-10-13",1.1188,1.3246507222353776,0.6978107652965758,158.1247765462996,0.8323203432248838,1.4241151233464426,95.28065784769394],["2026-10-12",1.1181,1.3235398565306946,0.6974176646706588,158.5994097129058,0.8328414274215186,1.4261693945085412,95.7749754047044],["2026-10-09",1.1206,1.32203909724762,0.6981061549962622,158.2545065143673,0.8310726396573264,1.4226307335356059,96.73076923076923],["2026-10-08",1.1186,1.3206923422040664,0.6943513345747983,158.27820489898087,0.8337207223314858,1.4261576971214016,96.78482031110316],["2026-10-07",1.1177,1.320456022210408,0.695130294172523,158.2267155766306,0.8328710745280486,1.4253377471593451,96.73123378366289],["2026-10-06",1.1269,1.3276390197926484,0.6982032218091697,158.08856154050937,0.8305084745762711,1.4249711598189723,96.42514863785607],["2026-10-05",1.1204,1.3224740321057602,0.6960303162079892,158.2292038557658,0.8310424848268475,1.4252945376651196,96.29730453409495],["2026-10-02",1.1225,1.3200757353027648,0.6939292779426312,157.67483296213808,0.8266369710467705,1.4239643652561247,96.32472160356346],["2026-10-01",1.1298,1.3233692150914222,0.69504767763765,157.98371393166934,0.8352805806337406,1.4245884227296868,96.32855372632325],["2026-09-30",1.1355,1.328645144682494,0.6967540038043811,156.99691765741966,0.834698370761779,1.4183179216204316,95.83487450462351],["2026-09-29",1.1355,1.324692596654145,0.7004503115168712,157.12021136063407,0.8332012329370322,1.4179656538969618,95.98502862175253],["2026-09-28",1.1378,1.3263391035728855,0.7023890363602692,156.88170152926702,0.8317806292845844,1.4165934259096502,95.983037440675],["2026-09-25",1.1403,1.3252367947004475,0.7030209617755857,157.59010786635093,0.8282908006664912,1.414276944663685,95.81732877312986],["2026-09-24",1.1367,1.3219593887377017,0.7026642764418619,158.8545790446028,0.82774698689188,1.4117181314330958,95.95979590041347],["2026-09-23",1.1411,1.327632344386271,0.7067385110863371,157.9177986153711,0.8228901936727718,1.408903689422487,95.74095171325914],["2026-09-22",1.1463,1.3363254837957568,0.7110160029772982,157.17525953066385,0.8194190002617115,1.404431649655413,95.59495768995899],["2026-09-21",1.149,1.3394730706458382,0.7137532612746925,157.26718885987813,0.8214099216710182,1.4004351610095735,95.82027850304613],["2026-09-18",1.146,1.3344201210992082,0.712022367194781,157.88830715532288,0.8256544502617802,1.4010471204188482,95.87739965095987],["2026-09-17",1.1481,1.3376441803565187,0.7113823656979986,155.69201289086317,0.8244926400139362,1.399529657695323,95.93894260081875],["2026-09-16",1.1537,1.3455796594355025,0.7132171117705243,155.04897286989686,0.8190170754962295,1.3939499003207074,95.96428880991593],["2026-09-15",1.1539,1.3483290488431876,0.7125478572310732,155.00476644423262,0.8181818181818182,1.3919750411647458,95.96022185631338],["2026-09-14",1.1551,1.3494474169957242,0.7129366744846315,154.54938966323263,0.8164661068305775,1.3887109341182582,95.55493030906415]],"rates":[["2026-12-11",4.93,2.09],["2026-12-10",4.92,2.13],["2026-12-09",5.01,2.11],["2026-12-08",5.01,2.13],["2026-12-07",5.08,2.12],["2026-12-04",5.08,2.11],["2026-12-03",5.07,2.13],["2026-12-02",5.06,2.16],["2026-12-01",4.93,2.15],["2026-11-30",4.91,2.15],["2026-11-27",4.91,2.15],["2026-11-26",4.91,2.12],["2026-11-25",4.91,2.12],["2026-11-24",4.92,2.12],["2026-11-23",5.04,2.13],["2026-11-20",5.04,2.15],["2026-11-19",5.07,2.16],["2026-11-18",5.1,2.19],["2026-11-17",5.12,2.21],["2026-11-16",5.1,2.2],["2026-11-13",5.1,2.24],["2026-11-12",4.88,2.24],["2026-11-11",4.88,2.2],["2026-11-10",4.88,2.2],["2026-11-09",4.84,2.22],["2026-11-06",4.84,2.23],["2026-11-05",4.9,2.24],["2026-11-04",4.95,2.26],["2026-11-03",4.91,2.3],["2026-11-02",4.98,2.29],["2026-10-30",4.98,2.34],["2026-10-29",5.05,2.35],["2026-10-28",4.99,2.38],["2026-10-27",5,2.35],["2026-10-26",4.96,2.34],["2026-10-23",4.96,2.34],["2026-10-22",5.13,2.32],["2026-10-21",5.15,2.35],["2026-10-20",5.15,2.35],["2026-10-19",5.1,2.35],["2026-10-16",5.1,2.35],["2026-10-15",5.19,2.32],["2026-10-14",5.21,2.35],["2026-10-13",5.22,2.33],["2026-10-12",5.22,2.33],["2026-10-09",5.22,2.33],["2026-10-08",5.28,2.35],["2026-10-07",5.27,2.36],["2026-10-06",5.31,2.36],["2026-10-05",5.24,2.36],["2026-10-02",5.24,2.36],["2026-10-01",5.29,2.36],["2026-09-30",5.26,2.36],["2026-09-29",5.24,2.35],["2026-09-28",5.18,2.34],["2026-09-25",5.18,2.34],["2026-09-24",5.11,2.33],["2026-09-23",4.96,2.35],["2026-09-22",4.96,2.33],["2026-09-21",4.94,2.34],["2026-09-18",4.94,2.33],["2026-09-17",5.01,2.33],["2026-09-16",5,2.33],["2026-09-15",4.97,2.38],["2026-09-14",4.95,2.37],["2026-09-11",4.95,2.36],["2026-09-10",4.83,2.4],["2026-09-09",4.8,2.37],["2026-09-08",4.77,2.37],["2026-09-07",4.77,2.35],["2026-09-04",4.77,2.35],["2026-09-03",4.79,2.35],["2026-09-02",4.79,2.34],["2026-09-01",4.75,2.35],["2026-08-31",4.67,2.31],["2026-08-28",4.67,2.31],["2026-08-27",4.66,2.33],["2026-08-26",4.64,2.32],["2026-08-25",4.7,2.32],["2026-08-24",4.69,2.32],["2026-08-21",4.69,2.34],["2026-08-20",4.65,2.34],["2026-08-19",4.71,2.3],["2026-08-18",4.72,2.3],["2026-08-17",4.63,2.28],["2026-08-14",4.63,2.27],["2026-08-13",4.68,2.24],["2026-08-12",4.7,2.26],["2026-08-11",4.72,2.27],["2026-08-10",4.69,2.29],["2026-08-07",4.69,2.25],["2026-08-06",4.63,2.26],["2026-08-05",4.63,2.22],["2026-08-04",4.7,2.23],["2026-08-03",4.68,2.27],["2026-07-31",4.68,2.28],["2026-07-30",4.67,2.27],["2026-07-29",4.61,2.26],["2026-07-28",4.65,2.2],["2026-07-27",4.71,2.21]]}
 try{let m=JSON.parse(get('markets3'));if(marketsOK(m)&&m.fx[0][0]>=markets.fx[0][0]&&m.rates[0][0]>=markets.rates[0][0])markets=m}catch{}
 const guides={
- issuer:['Gold ETF verification','Compare BOLD with fund issuers. The other tabs show unverified estimates.',
+ issuer:['Gold ETF verification','Compare trade-date holdings with BOLD estimates. The other tabs use unverified ETF estimates.',
  ['Read the date','Compare trade dates. Bar lists may use a different settlement date.'],
  ['Read the result','A balance is the amount held. A change is the difference between two balances. Each is checked separately.'],
  ['Confirm the source','Follow the fund link or inspect a fresh issuer file. A missing check provides no confirmation.']],
@@ -539,7 +605,7 @@ function intro(id){
  el('tips').innerHTML=tips.map(([a,b])=>'<div><b>'+a+'</b><p>'+b+'</p></div>').join('')
  el('controls').hidden=el('dataStatus').hidden=id==='issuer'
  el('region').hidden=id==='heat'
- el('scope').textContent=id==='issuer'?'3 issuer feeds':globalView&&id!=='heat'?'Worldwide · includes selection':chosen.length+' of '+ids.length+' funds selected'
+ el('scope').textContent=id==='issuer'?'3 issuer checks':globalView&&id!=='heat'?'Worldwide · includes selection':chosen.length+' of '+ids.length+' funds selected'
  document.title=heading+' | Gold Flow'
 }
 function scrollFrame(box,page=false){
@@ -650,7 +716,7 @@ function render(){
  panels(data)
  visible=data.slice(0,+el('range').value);rangeSummary()
  const latest=data[0],n=latest.at(-1),v=latest.slice(1,-1)
- el('asof').textContent='As of '+latest[0];metric('net',n==null?'—':fmt(n,true)+(unit?'':' oz'),n)
+ el('asof').textContent='BOLD through '+latest[0];metric('net',n==null?'—':fmt(n,true)+(unit?'':' oz'),n)
  el('detail').textContent=n==null?'Incomplete coverage':globalView?'Worldwide · includes selection':v.filter(x=>x>0).length+' up · '+v.filter(x=>x<0).length+' down · '+v.filter(x=>x===0).length+' flat'
  el('notice').textContent=[failed.length?'Could not refresh '+failed.join(', ')+'. Showing available reports.':'',Date.now()-Date.parse(latest[0])>5*86400000?'Latest report is over five days old.':'',latest.includes(null)?'Some reports are pending.':''].filter(Boolean).join(' ')
  el('price').textContent=price(latest[0])
@@ -673,8 +739,9 @@ function render(){
 el('us').onclick=()=>{globalView=false;render()};el('world').onclick=()=>{globalView=true;render()}
 el('range').onchange=()=>{offset=0;document.querySelector('#daily .wrap').scrollTop=0;render()};el('oz').onclick=()=>{unit=0;render()};el('usd').onclick=()=>{unit=1;render()}
 el('download').onclick=()=>{let a=document.createElement('a'),u=unit?'USD':'oz';a.href=URL.createObjectURL(new Blob([['Date',...labels.map(x=>x+' BOLD estimate ('+u+')'),'Gold USD/oz'].join(',')+'\n'+visible.map((r,i)=>[...r,rows[i][8][1]].join(',')).join('\n')],{type:'text/csv'}));a.download='Unverified-BOLD-Gold-'+(globalView?'global':'selected')+'-'+rows[0][0]+'-'+u+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-async function refresh(){
+async function refresh(event){
  if(el('refresh').disabled)return
+ directReports(!!event)
  loadSelected()
  el('refresh').disabled=true;el('check').textContent='Checking sources…'
  try{const res=await fetch(apiOrigin+'/reports.json?site=hedoken',{signal:timeout(55000)});let d=await res.json();if(!res.ok||!reportOK(d)||d.rows[0][0]<baseRows[0][0]||d.failed.length===10)throw Error()
@@ -683,6 +750,7 @@ async function refresh(){
  }catch{audit=null;auditPanel();el('check').textContent='Refresh unavailable · saved data'}finally{el('refresh').disabled=false}
 }
 try{let cache=JSON.parse(get('gold2'));if(rowsOK(cache)&&cache[0][0]>=saved[0][0])baseRows=cache}catch{}
+el('refresh').onclick=refresh
 window.addEventListener('online',()=>refresh())
 render();refresh();setInterval(()=>{if(!document.hidden)refresh()},1800000);setInterval(auditPanel,60000)
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!el("refresh").disabled)refresh()})

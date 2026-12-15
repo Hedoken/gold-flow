@@ -141,3 +141,14 @@ test('withdrawn historical rows cannot survive a fresh overlapping series',()=>{
  assert.deepEqual(merged[5][1],[null,null])
  assert.deepEqual(merged[402],rows[402])
 })
+test('direct issuer table withholds a partial sum and avoids vendor substitution',async()=>{
+ const page=fs.readFileSync('docs/index.html','utf8')
+ const body=page.slice(page.indexOf('async function directReports'),page.indexOf('let audit=null'))
+ const dom={directRows:{},directNotice:{},directTable:{querySelector:()=>({})}}
+ const run=new Function('fetchIssuer','el','cls','let directPending=false,directTime=0;'+body+';return directReports')
+ await run(async ticker=>ticker==='GLD'?new Map([['2025-01-02',[500,15]]]):new Map(),id=>dom[id],()=>'')()
+ assert.match(dom.directRows.innerHTML,/15\.00/)
+ assert.match(dom.directRows.innerHTML,/—<\/td><\/tr>$/)
+ assert.match(dom.directNotice.textContent,/GLDM · withheld/)
+ assert.match(page,/el\('refresh'\).onclick=refresh/)
+})
