@@ -28,7 +28,7 @@ async function read(bucket){
 async function update(bucket){
  const stored=await read(bucket)
  const old=reportOK(stored)?stored:memory
- if(old?.markets&&old.audit&&Date.now()-old.time<(old.failed.length?1200000:1800000))return memory=old
+ if(old?.markets&&old.audit&&old.leaders&&Date.now()-old.time<(old.failed.length?1200000:1800000))return memory=old
  const failed=[],audit={},levels={}
  async function load(f){
  try{
@@ -50,6 +50,11 @@ async function update(bucket){
  return a
  }catch{failed.push(id);return previous}
  }
+ const ranking=Promise.all(['summary','flows/summary'].map(async id=>{
+  const r=await fetch('https://bold.report/api/v1/gold/'+id+'.json',{signal:AbortSignal.timeout(20000)})
+  if(!r.ok)throw Error()
+  return r.json()
+ })).catch(()=>null)
  const extra=Promise.all([market('fx','https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml',exchange),market('rates','https://bold.report/api/v1/combined/all.csv',yields)])
  const values=[]
  const list=[...funds,'Global']
@@ -59,6 +64,14 @@ async function update(bucket){
  }))
  const [fx,rates]=await extra
  const result={audit,markets:{fx,rates},rows:merge(old?.rows||seed,values),time:Date.now(),failed,stored:false}
+ const feeds=await ranking
+ try{
+  if(!feeds||failed.some(f=>funds.includes(f)))throw Error()
+  result.leaders=rankGold(...feeds,catalog,result.rows)
+ }catch{
+  if(leadersOK(old?.leaders,Object.keys(catalog)))result.leaders=old.leaders
+  result.rankFallback=true
+ }
  if(!reportOK(result))return memory={...(old||{markets:marketSeed,rows:seed}),time:Date.now(),failed:[...list,'fx','rates'],stored:false}
  if(bucket&&failed.length<10){
  try{await bucket.put(key,JSON.stringify({...result,stored:true}));result.stored=true}catch{}

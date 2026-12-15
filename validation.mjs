@@ -24,3 +24,7 @@ export function extraOK(obj){
 export function reportOK(d){
  return rowsOK(d?.rows)&&marketsOK(d.markets)&&Number.isFinite(d.time)&&d.time>0&&d.time<=Date.now()+300000&&Array.isArray(d.failed)&&d.failed.every(s=>typeof s==='string')
 }
+export function leadersOK(v,ids){
+ const eligible=ids.filter(id=>!['us-phys','ca-mnt'].includes(id))
+ return dayOK(v?.day)&&Array.isArray(v.order)&&v.order.length===eligible.length&&new Set(v.order).size===eligible.length&&v.order.every(id=>eligible.includes(id))&&Array.isArray(v.top)&&v.top.length===10&&v.top.every((r,i)=>Array.isArray(r)&&r[0]===v.order[i]&&numbers(r.slice(1),3)&&r[1]>0&&r[2]>=0)&&Array.isArray(v.periods)&&v.periods.length===3&&v.periods.every(s=>/^[A-Z][a-z]{2}-\d{2}$/.test(s))
+}

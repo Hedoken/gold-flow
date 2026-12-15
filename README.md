@@ -42,8 +42,14 @@ The build creates dist/server/index.js, a Worker module with a default fetch han
 
 ## Issuer checks
 
-The opening tab compares the latest BOLD ounce balances with SPDR GLD, SPDR GLDM and iShares IAU on the same date. A two-ounce tolerance allows for rounding. The checks run during core refreshes. See audit.mjs and workbook.mjs. SPDR daily changes require matching archive identity, current ounces, and consecutive reporting dates without weekday gaps. IAU checks balances only. Issuer files and balances are excluded from public responses. Use the private file reader for an original SPDR workbook. The browser discards it on reload and cannot authenticate the file.
+The Issuer checks tab compares the latest BOLD ounce balances with SPDR GLD, SPDR GLDM and iShares IAU on the same date. A two-ounce tolerance allows for rounding. The checks run during core refreshes. See audit.mjs and workbook.mjs. SPDR daily changes require matching archive identity, current ounces, and consecutive reporting dates without weekday gaps. IAU checks balances only. Issuer files and balances are excluded from public responses. Use the private file reader for an original SPDR workbook. The browser discards it on reload and cannot authenticate the file.
 
-The remaining funds, worldwide series and USD estimates lack independent checks. The other tabs and exports use BOLD estimates even on dates with differences. A passing comparison does not confirm cash flows or historical accuracy. A failed check, a missing date or a lagging source cannot indicate agreement.
+The remaining funds, worldwide series and USD estimates lack independent checks. The flow, heatmap and market tabs and exports use BOLD estimates even on dates with differences. A passing comparison does not confirm cash flows or historical accuracy. A failed check, a missing date or a lagging source cannot indicate agreement.
 
 The issuer tab also requests GLD and GLDM summaries and historical files directly from SPDR in the visitor's browser. The viewer requires a matching ticker, date and latest ounce count, and withholds stale or conflicting files. The two-fund change excludes IAU and all other funds. Direct results are ephemeral. The site does not proxy these files into its public data or substitute BOLD estimates in this table.
+
+## Global top 10
+
+ETF flows opens with ten listings ranked within the tracked global universe, including gold ETCs. PHYS and MNT are selectable separately. The same basket drives the heatmap, comparisons and export. Open + More for a custom selection or My list. Top 10 restores automatic updates. Historical rows use today's selection throughout.
+
+The service combines BOLD gold/summary.json with gold/flows/summary.json. It requires unique name and ticker matches, matching core daily deltas within 2 oz, fresh timestamps and three calendar month fields including the partial current month. Scores use the percentage of peers below each listing on assets in USD (40%), sum of three absolute monthly net changes in ounces (35%) and absolute daily change in ounces (25%). Ties use assets and listing ID. This is a proxy for holdings activity. Exchange turnover and causal price impact are unavailable. Saved rankings retain their date if feeds fail. leaders.json is the dated fallback.

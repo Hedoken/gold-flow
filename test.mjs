@@ -152,3 +152,23 @@ test('direct issuer table withholds a partial sum and avoids vendor substitution
  assert.match(dom.directNotice.textContent,/GLDM · withheld/)
  assert.match(page,/el\('refresh'\).onclick=refresh/)
 })
+import {rankGold} from './source.mjs'
+import {leadersOK} from './validation.mjs'
+test('global basket is unique and leaves optional products selectable',()=>{
+ const saved=read('leaders'),ids=Object.keys(catalog)
+ assert.ok(leadersOK(saved,ids))
+ assert.ok(!saved.order.includes('us-phys')&&!saved.order.includes('ca-mnt'))
+ assert.ok(saved.top.some(([k])=>!k.startsWith('us-')))
+ assert.ok(!leadersOK({...saved,order:saved.order.map(()=>ids[0])},ids))
+ assert.ok(!leadersOK({...saved,top:saved.top.slice(1)},ids))
+})
+test('absolute activity counts both directions, guards dates and rejects duplicate identities',()=>{
+ const updated='2025-01-08T11:00:00Z',now=Date.parse(updated)
+ const data=Object.entries(catalog).map(([id,name],i)=>({name,ticker:id.slice(3).toUpperCase(),aum:100,unitsChange:i===10?-100:1}))
+ const monthly=Object.keys(catalog).map((slug,i)=>({slug,name:catalog[slug],'Jan-25':i===10?-10:0,'Dec-24':2,'Nov-24':-1}))
+ const score=()=>rankGold({updated,data},{updated,data:monthly},catalog,[['2025-01-07',...Array(7).fill([1,2])]],now)
+ assert.deepEqual(score().top[0],[Object.keys(catalog)[10],100,13,-100])
+ data.push(data[0]);assert.throws(score);data.pop()
+ data[0].unitsChange=400;assert.throws(score);data[0].unitsChange=1
+ delete monthly[2]['Dec-24'];assert.throws(score)
+})

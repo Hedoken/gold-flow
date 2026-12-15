@@ -108,12 +108,17 @@ button:disabled{opacity:.55;cursor:default}#paging{margin:10px 0}body.black #hea
 #risk{color:var(--gold);margin:8px 0 16px;line-height:1.55}
 #views button{white-space:nowrap}
 @media(max-width:620px){#views{display:grid;grid-template-columns:1fr 1fr;gap:4px}#views button{font-size:12px}#integrity{padding:12px}}
+#topTen[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--tint)}
+#ranking{margin:10px 0 12px}#ranking summary{color:var(--accent);font-size:13px}
+#ranking td,#ranking th{padding:10px 12px}#ranking .wrap{max-height:380px}
+#ranking td:first-child{color:var(--gold)}#ranking td:nth-child(2){text-align:left}
+#risk{font-size:13px;margin:6px 0 10px}
 </style>
 <dialog id=picker aria-labelledby=picktitle>
 <div class=flex><strong id=picktitle>Choose gold funds</strong><button id=cancel aria-label="Close fund picker">✕</button></div>
-<p>Search BOLD’s ETFs, trusts and exchange-traded products. Your selection stays in this browser.</p>
+<p>Search BOLD’s ETFs, trusts and exchange-traded products. Top 10 opens by default. Restore a saved selection with My list.</p>
 <div class=filters><input id=search type=search aria-label="Search funds" placeholder="Ticker, fund or issuer"><select id=country aria-label="Listing market"><option value="">All markets</option></select></div>
-<div class="flex opts"><button id=defaults>U.S. seven</button><button id=allmatches>Add matches</button><button id=clear>Clear</button><label><input type=checkbox id=only> Selected only</label></div>
+<div class="flex opts"><button id=defaults>Top 10</button><button id=restore hidden>My list</button><button id=allmatches>Add matches</button><button id=clear>Clear</button><label><input type=checkbox id=only> Selected only</label></div>
 <div id=choices></div>
 <div class="flex applybar"><span id=count aria-live=polite></span><button id=apply>Apply selection</button></div>
 </dialog>
@@ -121,17 +126,21 @@ button:disabled{opacity:.55;cursor:default}#paging{margin:10px 0}body.black #hea
 <header>
 <strong class=brand><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#ffda88" d="M3 26l5-9h9l-5 9zm12 0 5-9h9l-5 9zM10 14l5-9h9l-5 9z"/><path fill="#b48943" d="M25 6l4 8h-8zm5 12 4 8h-8z"/></svg>Gold Flow</strong>
 <nav id=views aria-label="Dashboard sections">
-<button data-view="issuer">Issuer checks</button>
-<button data-view="daily"><svg viewBox="0 0 24 24"><path d="M3 12h18M6 9V4m6 11v6m6-12V2"/></svg>BOLD flows</button>
+<button data-view="daily"><svg viewBox="0 0 24 24"><path d="M3 12h18M6 9V4m6 11v6m6-12V2"/></svg>ETF flows</button>
 <button data-view="heat"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Heatmap</button>
 <button data-view="markets"><svg viewBox="0 0 24 24"><path d="M2 18l7-8 5 4 8-10m-7 0h7v7"/></svg>Gold & FX</button>
+<button data-view="issuer">Issuer checks</button>
 </nav>
 <div class="flex actions"><button id=theme>Pure black</button><button id=share>Share</button><button id=refresh aria-label="Refresh data" title="Refresh data"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button></div>
 </header>
 <div class=meta><span><span id=scope></span> &nbsp; / &nbsp; <span id=asof></span></span><span id=check>Saved snapshot</span></div>
 <div id=notice role=status></div>
 <section class=intro><div><h1 id=heading></h1><p id=purpose></p></div>
-<div class=flex id=controls><button id=more>+ More</button><div class=units id=region><button id=us>Selected</button><button id=world>Global</button></div><div class=units><button class=on id=oz>Troy oz</button><button id=usd>USD</button></div></div></section>
+<div class=flex id=controls><button id=topTen>Top 10</button><button id=more>+ More</button><div class=units id=region><button id=us>Selected</button><button id=world>Global</button></div><div class=units><button class=on id=oz>Troy oz</button><button id=usd>USD</button></div></div></section>
+<details id=ranking><summary id=rankSummary></summary>
+<p>Ranked within BOLD’s global gold ETF and exchange-traded product coverage. Each measure ranks funds against peers. Assets in USD carry 40%, the sum of absolute monthly changes in gold holdings carries 35%, and the latest absolute daily change carries 25%. The current month is partial. Large outflows and inflows both count. This measures fund size and holdings activity. Exchange trading volume and price impact are unavailable.</p>
+<p>PHYS and MNT remain available under + More but are excluded from the ranking as a closed-end trust and exchange-traded receipts. The current basket is used for all historical rows. Estimates can differ from issuer figures.</p>
+<div class=wrap><table><thead><tr><th>Rank</th><th>Listing</th><th>Assets · USD</th><th id=months></th><th>Latest Δ · oz</th></tr></thead><tbody id=leaders></tbody></table></div></details>
 <div id=risk role=status></div>
 <div id=issuer>
 <div id=integrity>
@@ -183,7 +192,7 @@ button:disabled{opacity:.55;cursor:default}#paging{margin:10px 0}body.black #hea
 <div class=wrap><table><thead id=head></thead><tbody id=bodyrows></tbody><tfoot id=foot></tfoot></table></div>
 <details id=summary><summary>Period statistics &nbsp; · &nbsp; <span id=complete></span></summary><p>Daily averages, highs and lows for the chosen range. Missing reports leave the affected summary blank. Averages are rounded to the nearest ounce or dollar.</p><div class=wrap><table><thead id=summaryHead></thead><tbody id=summaryRows></tbody></table></div></details>
 </div><footer><a href="https://github.com/Hedoken/gold-flow">Project files ↗</a> &nbsp; · &nbsp; Source &nbsp; <a href="https://bold.report/gold/fund-flows" target=_blank>The BOLD Report ↗</a> &nbsp;·&nbsp; Holdings changes can include expenses. They are a proxy for flows. A dash indicates missing data.
-<details><summary>Data sources and calculations</summary><p>Use + More to choose from BOLD’s gold products. The default selection is seven U.S. funds. Codes follow BOLD’s listings. These are daily holdings changes, not intraday cash flows. Global uses the difference between consecutive worldwide holdings totals from BOLD. Global USD is that change multiplied by the reported gold price. Other funds equals Global less your selected funds. Global already includes your selection. Rounding can leave a small residual, even with every fund selected. </p><p>Each fund column uses BOLD’s daily change in reported holdings and its corresponding USD value. Changes can include fund expenses. These figures are a proxy for flows, not confirmed cash subscriptions or GC futures positions. Green means an increase and red a decrease. A dash means unavailable. Incomplete totals are withheld. Values are rounded for display. Export CSV for source precision. </p><p>The chart shows up to 30 of the selected reporting days. The gold line uses its own range over the displayed dates. Streaks count consecutive reports with the same sign. Size compares the absolute change to the mean absolute change over the preceding 20 reports. A 2× move or larger is flagged. </p><p>Source checks can be cached for 30 minutes. Extra funds refresh on demand. All dates are reporting dates.</p></details></footer></main><div id=pop hidden></div>
+<details><summary>Data sources and calculations</summary><p>Use + More to choose from BOLD’s gold products. The default selection follows the latest available global top 10 ranking. Codes follow BOLD’s listings. These are daily holdings changes, not intraday cash flows. Global uses the difference between consecutive worldwide holdings totals from BOLD. Global USD is that change multiplied by the reported gold price. Other funds equals Global less your selected funds. Global already includes your selection. Rounding can leave a small residual, even with every fund selected. </p><p>Each fund column uses BOLD’s daily change in reported holdings and its corresponding USD value. Changes can include fund expenses. These figures are a proxy for flows, not confirmed cash subscriptions or GC futures positions. Green means an increase and red a decrease. A dash means unavailable. Incomplete totals are withheld. Values are rounded for display. Export CSV for source precision. </p><p>The chart shows up to 30 of the selected reporting days. The gold line uses its own range over the displayed dates. Streaks count consecutive reports with the same sign. Size compares the absolute change to the mean absolute change over the preceding 20 reports. A 2× move or larger is flagged. </p><p>Source checks can be cached for 30 minutes. Extra funds refresh on demand. All dates are reporting dates.</p></details></footer></main><div id=pop hidden></div>
 <script>
 __CHECKS__
 function timeout(ms){
@@ -217,12 +226,30 @@ const get=k=>{try{return localStorage.getItem(k)}catch{}},set=(k,v)=>{try{localS
 const catalog=__CATALOG__,ids=Object.keys(catalog),defaults=ids.slice(0,7)
 const marketsByCode={us:'United States',in:'India',uk:'United Kingdom',za:'South Africa',au:'Australia',br:'Brazil',ca:'Canada',ch:'Switzerland',cn:'China',de:'Germany',fr:'France',hk:'Hong Kong',jp:'Japan',kr:'South Korea',nl:'Netherlands',sa:'Saudi Arabia',th:'Thailand'}
 const symbol=id=>id.startsWith('us-')?id.slice(3).toUpperCase():id.slice(3).toUpperCase()+' · '+id.slice(0,2).toUpperCase()
-let chosen=defaults.slice(),draft=new Set(),extra={},loading=new Set(),funds=[],names=[]
-try{let a=JSON.parse(get('chosen5'));if(Array.isArray(a)&&a.length&&a.every(k=>ids.includes(k)))chosen=[...new Set(a)]}catch{}
+let leaders=__LEADERS__,automatic=true,rankSaved=true,savedList=[]
+try{
+ const v=JSON.parse(get('leaders1'));if(leadersOK(v,ids)&&v.day>=leaders.day)leaders=v
+ const a=JSON.parse(get('chosen5'));if(Array.isArray(a)&&a.length&&a.every(k=>ids.includes(k)))savedList=[...new Set(a)]
+}catch{}
+const topIds=()=>leaders.order.slice(0,10)
+let chosen=topIds(),draft=new Set(),extra={},loading=new Set(),funds=[],names=[]
+function showLeaders(){
+ const active=automatic&&(!globalView||document.body.dataset.panel==='heat')
+ el('topTen').setAttribute('aria-pressed',active)
+ const warning=Date.now()-Date.parse(leaders.day)>5*86400000?'Stale ranking':rankSaved||leaders.day!==baseRows[0][0]?'Saved ranking':'Ranking'
+ el('rankSummary').textContent=(active?'Global top 10':'View global top 10')+' of '+leaders.order.length+' tracked · '+warning+' based on '+leaders.day+' · Size & holdings activity'
+ el('months').textContent=leaders.periods[2]+' to '+leaders.periods[0]+' · absolute oz'
+ const display=(v,d=0)=>v.toLocaleString('en-US',{maximumFractionDigits:d})
+ el('leaders').innerHTML=leaders.top.map(([id,aum,activity,delta],i)=>'<tr><td>'+(i+1)+'</td><td title="'+catalog[id]+'">'+symbol(id)+'</td><td>$'+display(aum/1e9,2)+'B</td><td>'+display(activity)+'</td><td class="'+cls(delta)+'">'+(delta>0?'+':'')+display(delta,2)+'</td></tr>').join('')
+}
+function chooseTop(){
+ automatic=true;chosen=topIds();globalView=false;offset=0;render();loadSelected()
+}
+el('topTen').onclick=chooseTop
 function valuesFor(r,id){const i=defaults.indexOf(id);return i>=0?r[i+1]:extra[id]?.data?.[r[0]]||[null,null]}
 function matching(){
  const q=el('search').value.trim().toLowerCase(),market=el('country').value
- return ids.filter(id=>(!market||id.startsWith(market+'-'))&&(!el('only').checked||draft.has(id))&&(id+' '+catalog[id]+' '+marketsByCode[id.split('-')[0]]+(id==='in-gbees'?' goldbees':'')).toLowerCase().includes(q))
+ return [...leaders.order,...ids.filter(k=>!leaders.order.includes(k))].filter(id=>(!market||id.startsWith(market+'-'))&&(!el('only').checked||draft.has(id))&&(id+' '+catalog[id]+' '+marketsByCode[id.split('-')[0]]+(id==='in-gbees'?' goldbees':'')).toLowerCase().includes(q))
 }
 function updateCount(){
  el('count').textContent=draft.size+' of '+ids.length+' selected'
@@ -240,15 +267,16 @@ function choices(){
  updateCount()
 }
 for(const [code,name] of Object.entries(marketsByCode).sort((a,b)=>a[1].localeCompare(b[1])))if(ids.some(id=>id.startsWith(code+'-')))el('country').add(new Option(name,code))
-el('more').onclick=()=>{draft=new Set(chosen);el('search').value='';el('country').value='';el('only').checked=false;choices();el('picker').showModal?el('picker').showModal():el('picker').setAttribute('open','');el('search').focus()}
+el('more').onclick=()=>{el('restore').hidden=!savedList.length;draft=new Set(chosen);el('search').value='';el('country').value='';el('only').checked=false;choices();el('picker').showModal?el('picker').showModal():el('picker').setAttribute('open','');el('search').focus()}
 el('cancel').onclick=()=>el('picker').close?el('picker').close():el('picker').removeAttribute('open')
 el('search').oninput=el('country').onchange=el('only').onchange=choices
-el('defaults').onclick=()=>{draft=new Set(defaults);el('search').value='';el('country').value='';choices()}
+el('restore').onclick=()=>{draft=new Set(savedList);el('only').checked=true;el('search').value='';el('country').value='';choices()}
+el('defaults').onclick=()=>{draft=new Set(topIds());el('only').checked=false;el('search').value='';el('country').value='';choices()}
 el('allmatches').onclick=()=>{matching().forEach(id=>draft.add(id));choices()}
 el('clear').onclick=()=>{draft.clear();el('only').checked=false;choices()}
 el('apply').onclick=()=>{
  if(!draft.size)return
- offset=0;chosen=[...draft];set('chosen5',JSON.stringify(chosen));globalView=false;el('picker').close?el('picker').close():el('picker').removeAttribute('open')
+ offset=0;chosen=[...draft];automatic=chosen.join()===topIds().join();if(!automatic){savedList=chosen.slice();set('chosen5',JSON.stringify(chosen))}globalView=false;el('picker').close?el('picker').close():el('picker').removeAttribute('open')
  document.querySelector('#daily .wrap').scrollTo(0,0);render();loadSelected()
 }
 let timerRender
@@ -343,7 +371,7 @@ function auditPanel(){
   card.append(anchor,flag,flow,day);return card
  }))
  el('coverage').textContent='The other '+(ids.length-3)+' listings and the global series have no independent issuer checks. No combined issuer total is available.'
- el('risk').textContent=(issues.length?'Issuer discrepancies found for '+issues.join(', ')+'. ':'')+(document.body.dataset.panel==='issuer'?'Use the issuer links to confirm holdings before trading. Changes can include fees and do not measure cash subscriptions or GC futures positions.':'Unverified BOLD estimates · All ETF changes, charts, totals and exports on this tab use BOLD. Check the issuer before trading.')
+ el('risk').textContent=(issues.length?'Issuer discrepancies found for '+issues.join(', ')+'. ':'')+(document.body.dataset.panel==='issuer'?'Use the issuer links to confirm holdings before trading. Changes can include fees and do not measure cash subscriptions or GC futures positions.':'BOLD estimates · Check issuer records before trading.')
  if(localBook)showBook()
 }
 function showBook(){
@@ -369,7 +397,7 @@ el('localFile').onchange=async e=>{
  }catch{el('localStatus').textContent='Could not validate this file. Use an original SPDR workbook in an up-to-date browser.'}
  finally{e.target.disabled=false;e.target.value=''}
 }
-let globalView=get('view')==='global',failed=[],labels=[]
+let globalView=false,failed=[],labels=[]
 unit=get('unit')==='1'?1:0
 function theme(on){document.body.classList.toggle('black',on);el('theme').setAttribute('aria-pressed',on);el('theme').textContent=on?'✓ Pure black':'Pure black';set('black',on)}
 theme(get('black')==='true')
@@ -400,7 +428,7 @@ const guides={
  ['Read the date','Compare trade dates. Bar lists may use a different settlement date.'],
  ['Read the result','A balance is the amount held. A change is the difference between two balances. Each is checked separately.'],
  ['Confirm the source','Follow the fund link or inspect a fresh issuer file. A missing check provides no confirmation.']],
- daily:['Gold ETF flows','See how much gold funds added or shed each day. Choose funds with + More. Data updates daily.',
+ daily:['Gold ETF flows','Track daily changes in gold holdings. Top 10 follows the global ranking. Use + More to build your own list.',
  ['Choose coverage','Use + More to select funds. Selected sums only those funds. Global includes your selection and the rest of BOLD’s coverage.'],
  ['Read the chart','Green bars show increases and red bars show decreases. The gold line tracks price on its own scale. Compare direction, not height.'],
  ['Check the breakdown','Choose a date range for the table and CSV. Hover or tap a ticker for the full fund name. A dash means a report is missing.']],
@@ -417,10 +445,10 @@ function intro(id){
  const [heading,purpose,...tips]=guides[id]
  el('heading').textContent=heading;el('purpose').textContent=purpose
  el('tips').innerHTML=tips.map(([a,b])=>'<div><b>'+a+'</b><p>'+b+'</p></div>').join('')
- el('controls').hidden=el('dataStatus').hidden=id==='issuer'
+ el('ranking').hidden=el('controls').hidden=el('dataStatus').hidden=id==='issuer'
  el('region').hidden=id==='heat'
  el('scope').textContent=id==='issuer'?'3 issuer checks':globalView&&id!=='heat'?'Worldwide · includes selection':chosen.length+' of '+ids.length+' funds selected'
- document.title=heading+' | Gold Flow'
+ showLeaders();document.title=heading+' | Gold Flow'
 }
 function scrollFrame(box,page=false){
  const frame=document.createElement('div')
@@ -460,10 +488,10 @@ if(typeof ResizeObserver!=='undefined'){
 function switchPanel(id){
  if(!['issuer','daily','heat','markets'].includes(id))id='daily'
  document.querySelectorAll('[data-view]').forEach(b=>{const on=b.dataset.view===id;el(b.dataset.view).hidden=!on;b.setAttribute('aria-pressed',on)})
- document.body.dataset.panel=id;intro(id);auditPanel();set('panel',id);hide()
+ document.body.dataset.panel=id;if(id==='issuer')directReports();intro(id);auditPanel();set('panel',id);hide()
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>switchPanel(b.dataset.view))
-switchPanel('issuer')
+switchPanel('daily')
 const pct=x=>Number.isFinite(x)?(x>0?'+':'')+x.toFixed(2)+'%':'—'
 function panels(data){
  const d=rows[0][0],today=Date.parse(d),u=unit?'USD':'troy oz'
@@ -555,13 +583,18 @@ el('range').onchange=()=>{offset=0;document.querySelector('#daily .wrap').scroll
 el('download').onclick=()=>{let a=document.createElement('a'),u=unit?'USD':'oz';a.href=URL.createObjectURL(new Blob([['Date',...labels.map(x=>x+' BOLD estimate ('+u+')'),'Gold USD/oz'].join(',')+'\n'+visible.map((r,i)=>[...r,rows[i][8][1]].join(',')).join('\n')],{type:'text/csv'}));a.download='Unverified-BOLD-Gold-'+(globalView?'global':'selected')+'-'+rows[0][0]+'-'+u+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 async function refresh(event){
  if(el('refresh').disabled)return
- directReports(!!event)
+ if(document.body.dataset.panel==='issuer')directReports(!!event)
  loadSelected()
  el('refresh').disabled=true;el('check').textContent='Checking sources…'
  try{const res=await fetch(apiOrigin+'/reports.json?site=hedoken',{signal:timeout(55000)});let d=await res.json();if(!res.ok||!reportOK(d)||d.rows[0][0]<baseRows[0][0]||d.failed.length===10)throw Error()
  if(d.markets){for(const name of ['fx','rates'])if(d.markets[name][0][0]>=markets[name][0][0])markets[name]=d.markets[name];set('markets3',JSON.stringify(markets))}
- baseRows=d.rows;audit=d.audit;auditTime=d.time;failed=d.failed;set('gold2',JSON.stringify(baseRows));render();el('check').textContent='BOLD refresh '+new Date(d.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' IST'
- }catch{audit=null;auditPanel();el('check').textContent='Refresh unavailable · saved data'}finally{el('refresh').disabled=false}
+ baseRows=d.rows;rankSaved=true
+ if(leadersOK(d.leaders,ids)&&d.leaders.day>=leaders.day&&d.leaders.day<=baseRows[0][0]){
+  leaders=d.leaders;rankSaved=!!d.rankFallback;set('leaders1',JSON.stringify(leaders))
+  if(automatic&&chosen.join()!==topIds().join()){chosen=topIds();offset=0;loadSelected()}
+ }
+ audit=d.audit;auditTime=d.time;failed=d.failed;set('gold2',JSON.stringify(baseRows));render();el('check').textContent='BOLD refresh '+new Date(d.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' IST'
+ }catch{audit=null;rankSaved=true;showLeaders();auditPanel();el('check').textContent='Refresh unavailable · saved data'}finally{el('refresh').disabled=false}
 }
 try{let cache=JSON.parse(get('gold2'));if(rowsOK(cache)&&cache[0][0]>=saved[0][0])baseRows=cache}catch{}
 el('refresh').onclick=refresh

@@ -71,3 +71,31 @@ export function yields(csv){
  if(a.length<25)throw Error('Missing yields')
  return a
 }
+
+// The summary lacks country codes. Match ticker AND name before using a regional slug.
+export function rankGold(summary,monthly,catalog,rows,now=Date.now()){
+ const stamps=[summary.updated,monthly.updated].map(Date.parse)
+ if(stamps.some(x=>!Number.isFinite(x)||x>now+300000||now-x>5*86400000)||Math.abs(stamps[0]-stamps[1])>21600000)throw Error('Summary dates')
+ const [day,...core]=rows[0]
+ if(now-Date.parse(day)>5*86400000||Math.min(...stamps)<Date.parse(day))throw Error('Report dates')
+ const periods=Array.from({length:3},(_,i)=>{
+  const d=new Date(day)
+  d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-i)
+  return d.toLocaleString('en-US',{month:'short',timeZone:'UTC'})+'-'+String(d.getUTCFullYear()).slice(-2)
+ })
+ const all=Object.entries(catalog).map(([id,name],i)=>{
+  const match=summary.data.filter(x=>x.name===name&&x.ticker===id.slice(3).toUpperCase())
+  const flow=monthly.data.filter(x=>x.slug===id&&x.name===name)
+  if(match.length!==1||flow.length!==1)throw Error('Ambiguous listing')
+  const {aum,unitsChange:delta}=match[0],months=periods.map(k=>flow[0][k])
+  if(![aum,delta,...months].every(Number.isFinite)||aum<=0)throw Error('Incomplete ranking')
+  if(i<7&&(!Number.isFinite(core[i][0])||Math.abs(core[i][0]-delta)>2))throw Error('Unaligned daily reports')
+  return {id,aum,activity:months.reduce((s,v)=>s+Math.abs(v),0),delta}
+ }).filter(x=>!['us-phys','ca-mnt'].includes(x.id))
+ for(const r of all){
+  const score=k=>all.filter(x=>Math.abs(x[k])<Math.abs(r[k])).length
+  r.score=40*score('aum')+35*score('activity')+25*score('delta')
+ }
+ all.sort((a,b)=>b.score-a.score||b.aum-a.aum||a.id.localeCompare(b.id))
+ return {day,periods,order:all.map(r=>r.id),top:all.slice(0,10).map(({id,aum,activity,delta})=>[id,aum,activity,delta])}
+}
