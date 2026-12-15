@@ -12,7 +12,8 @@ async function extraFund(id,bucket){
  if(!res.ok)throw Error()
  const fresh=parse(await res.text(),id)
  if(!extraOK({data:fresh,latest:latest(fresh)})||!latest(fresh)||latest(fresh)<latest(fallback))throw Error()
- const data=Object.fromEntries(Object.entries({...fallback,...fresh}).sort((a,b)=>a[0].localeCompare(b[0])).slice(-1100))
+ const first=Object.keys(fresh).sort()[0]
+ const data=Object.fromEntries(Object.entries({...Object.fromEntries(Object.entries(fallback).filter(([d])=>d<first)),...fresh}).sort((a,b)=>a[0].localeCompare(b[0])).slice(-1100))
  const value={data,time:Date.now(),latest:latest(data)}
  try{await bucket?.put(file,JSON.stringify(value))}catch{}
  return value
@@ -27,14 +28,14 @@ async function read(bucket){
 async function update(bucket){
  const stored=await read(bucket)
  const old=reportOK(stored)?stored:memory
- if(old?.markets&&Date.now()-old.time<(old.failed.length?1200000:1800000))return memory=old
- const failed=[]
+ if(old?.markets&&old.audit&&Date.now()-old.time<(old.failed.length?1200000:1800000))return memory=old
+ const failed=[],audit={},levels={}
  async function load(f){
  try{
  const res=await fetch('https://bold.report/'+(f==='Global'?'api/v1/gold/funds/units.csv':'etfs/gold/us-'+f.toLowerCase()+'/'),{signal:AbortSignal.timeout(23000)})
  if(!res.ok)throw Error()
  const page=await res.text()
- const data=f==='Global'?worldwide(page):parse(page,f)
+ const data=f==='Global'?worldwide(page):parse(page,f,levels[f]={})
  if(!Object.keys(data).every(dayOK)||Object.keys(data).length<365||Object.keys(data).sort().at(-1)<(old?.rows||seed).find(r=>r[list.indexOf(f)+1][0]!=null)?.[0])throw Error()
  return data
  }catch{failed.push(f);return null}
@@ -53,8 +54,11 @@ async function update(bucket){
  const values=[]
  const list=[...funds,'Global']
  for(let i=0;i<8;i+=4)values.push(...await Promise.all(list.slice(i,i+4).map(load)))
+ await Promise.all(['GLD','GLDM','IAU'].map(async f=>{
+  audit[f]=failed.includes(f)?{status:'BOLD unavailable'}:await reconcile(f,levels[f],values[list.indexOf(f)])
+ }))
  const [fx,rates]=await extra
- const result={markets:{fx,rates},rows:merge(old?.rows||seed,values),time:Date.now(),failed,stored:false}
+ const result={audit,markets:{fx,rates},rows:merge(old?.rows||seed,values),time:Date.now(),failed,stored:false}
  if(!reportOK(result))return memory={...(old||{markets:marketSeed,rows:seed}),time:Date.now(),failed:[...list,'fx','rates'],stored:false}
  if(bucket&&failed.length<10){
  try{await bucket.put(key,JSON.stringify({...result,stored:true}));result.stored=true}catch{}

@@ -39,3 +39,9 @@ The build creates dist/server/index.js, a Worker module with a default fetch han
 ## Data and limitations
 
 [The BOLD Report](https://bold.report/gold/fund-flows) supplies daily holdings, prices and market data. The [ECB](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) supplies FX reference rates. Changes in holdings can include fund expenses and can differ from issuer records. They are a proxy for flows. No intraday feed is included. Check the reporting dates before comparing markets. Third-party data remains subject to the original providers’ terms.
+
+## Issuer checks
+
+The opening tab compares the latest BOLD ounce balances with SPDR GLD, SPDR GLDM and iShares IAU on the same date. A two-ounce tolerance allows for rounding. The checks run during core refreshes. See audit.mjs and workbook.mjs. SPDR daily changes require matching archive identity, current ounces, and consecutive reporting dates without weekday gaps. IAU checks balances only. Issuer files and balances are excluded from public responses. Use the private file reader for an original SPDR workbook. The browser discards it on reload and cannot authenticate the file.
+
+The remaining funds, worldwide series and USD estimates lack independent checks. The other tabs and exports use BOLD estimates even on dates with differences. A passing comparison does not confirm cash flows or historical accuracy. A failed check, a missing date or a lagging source cannot indicate agreement.

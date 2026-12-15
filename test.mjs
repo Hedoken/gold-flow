@@ -105,3 +105,39 @@ test('only the original hosted dashboard redirects, leaving data and local previ
  assert.ok(page.includes("location.hostname==='hedoken.github.io'"))
  assert.ok(page.includes('https://github.com/Hedoken/gold-flow'))
 })
+import {issuerPoint,reconcile} from './audit.mjs'
+import {dailyOunces,workbook} from './workbook.mjs'
+test('issuer identity, report date, and units must agree',async()=>{
+ const mock=JSON.stringify({data:{total_ounces:{value:'32,150.75',date:'January 2, 2025'},total_tonnes:{value:'1',date:'January 2, 2025'},metal_entitlement:{value:'0.091859',date:'January 2, 2025'},shares_outstanding:{value:'350,000',date:'January 2, 2025'}}})
+ assert.deepEqual(issuerPoint('GLD',mock),['2025-01-02',32150.75])
+ assert.throws(()=>issuerPoint('GLDM',mock))
+ assert.throws(()=>issuerPoint('GLD',mock.replace('32,150.75','32.15')))
+ assert.throws(()=>issuerPoint('GLD',mock.replace('January','February')))
+ assert.throws(()=>issuerPoint('IAU','Ounces in Trust 5 as of Jan 2, 2025'))
+ assert.throws(()=>issuerPoint('IAU','CUSIP 464285204 Ounces in Trust 5 as of Feb 30, 2025'))
+ await assert.rejects(workbook(new ArrayBuffer(100)))
+})
+test('only contemporaneous same-day issuer balances get compared',async()=>{
+ const original=global.fetch
+ try{
+ const d=new Date(),date=d.toISOString().slice(0,10)
+ const label=d.toLocaleDateString('en-US',{timeZone:'UTC',month:'short',year:'numeric',day:'numeric'})
+ global.fetch=async()=>new Response('CUSIP 464285204 Ounces in Trust 12,345.00 as of '+label)
+ assert.equal((await reconcile('IAU',{[date]:12347})).status,'balance agrees')
+ assert.equal((await reconcile('IAU',{[date]:12348})).status,'balance differs')
+ assert.equal((await reconcile('IAU',{'2020-01-01':12345})).status,'different dates')
+ global.fetch=async()=>new Response('',{status:503})
+ assert.equal((await reconcile('IAU',{})).status,'check unavailable')
+ }finally{global.fetch=original}
+})
+test('no daily value across missing weekdays or blank balances',()=>{
+ const a=[['2025-01-03',10000],['2025-01-06',9900],['2025-01-08',9900],['2025-01-09',null],['2025-01-10',9000]]
+ assert.deepEqual(a.map((_,i)=>dailyOunces(a,i)),[null,-1,null,null,null])
+})
+test('withdrawn historical rows cannot survive a fresh overlapping series',()=>{
+ const source=Object.fromEntries(rows.slice(0,400).map(r=>[r[0],[1,2]]))
+ delete source[rows[5][0]]
+ const merged=merge(rows,[source])
+ assert.deepEqual(merged[5][1],[null,null])
+ assert.deepEqual(merged[402],rows[402])
+})
