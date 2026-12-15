@@ -1,4 +1,4 @@
-import {workbook,dailyOunces,issuerDate} from './workbook.mjs'
+import {workbook,dailyOunces,issuerDate,staleDay} from './workbook.mjs'
 // Compare internally. Publish status and dates only, never issuer datasets.
 function quantity(x){
  if(!/^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/.test(x))throw Error('Invalid quantity')
@@ -30,7 +30,7 @@ export async function reconcile(f,levels,changes){
   const [date,oz]=issuerPoint(f,await response.text())
   const days=Object.keys(levels).sort(),vendor=days.at(-1)
   const result={date,vendor,status:'different dates'}
-  if(!vendor||Date.now()-Date.parse(date)>5*86400000)return {...result,status:'stale or missing'}
+  if(!vendor||staleDay(date))return {...result,status:'stale or missing'}
   if(date!==vendor)return result
   result.status=Math.abs(levels[date]-oz)<=2?'balance agrees':'balance differs'
   if(f!=='IAU')try{

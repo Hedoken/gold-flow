@@ -60,3 +60,8 @@ export function issuerDate(s){
  if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==d||d>new Date().toISOString().slice(0,10))throw Error('Invalid date')
  return d
 }
+
+export function staleDay(date,now=Date.now()){
+ const t=Date.parse(date),age=Math.floor(now/86400000)-Math.floor(t/86400000)
+ return !Number.isFinite(age)||age<0||age>5
+}

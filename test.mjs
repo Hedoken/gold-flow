@@ -172,3 +172,33 @@ test('absolute activity counts both directions, guards dates and rejects duplica
  data[0].unitsChange=400;assert.throws(score);data[0].unitsChange=1
  delete monthly[2]['Dec-24'];assert.throws(score)
 })
+import {safeCheck} from './validation.mjs'
+import {staleDay} from './workbook.mjs'
+test('future dates are rejected and freshness uses calendar days',()=>{
+ const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10)
+ assert.equal(dayOK(tomorrow),false)
+ assert.deepEqual(merge([],[{[tomorrow]:[1,2]}]),[])
+ assert.deepEqual(merge([],[{'2024-11-01':[1]}]),[])
+ assert.equal(staleDay('2025-01-01',Date.parse('2025-01-06T23:59:59Z')),false)
+ assert.equal(staleDay('2025-01-01',Date.parse('2025-01-07T00:00:00Z')),true)
+})
+test('issuer metadata cannot claim agreement for other dates or failed checks',()=>{
+ const date='2025-01-01',entry={date,vendor:date,status:'balance agrees',change:'change agrees'}
+ assert.deepEqual(safeCheck(entry,date),entry)
+ for(const bad of [null,{}, {...entry,status:42},{...entry,vendor:'2025-01-02'}]){
+  assert.deepEqual(safeCheck(bad,date),{status:'check unavailable'})
+ }
+ assert.equal(safeCheck(entry,'2025-01-02').status,'check unavailable')
+ assert.equal(safeCheck({...entry,change:{}},date).change,null)
+})
+test('manual refresh checks recently loaded selections again',async()=>{
+ const page=fs.readFileSync('docs/index.html','utf8')
+ const body=page.slice(page.indexOf('let timerRender'),page.indexOf('function rangeSummary'))
+ const id='in-gbees',data=backups[id],latest=Object.keys(data).sort().at(-1)
+ let requests=0
+ const fn=new Function('extra','fetch','extraOK','const chosen=["in-gbees"],loading=new Set(),defaults=[],apiOrigin="",timeout=()=>undefined,render=()=>{},set=()=>{};'+body+';return loadSelected')({[id]:{checked:Date.now(),latest,data}},async()=>{requests++;return Response.json({data,latest})},extraOK)
+ await fn()
+ assert.equal(requests,0)
+ await fn(true)
+ assert.equal(requests,1)
+})

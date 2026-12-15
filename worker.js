@@ -4,7 +4,7 @@ async function extraFund(id,bucket){
  let old
  try{old=await (await bucket?.get(file))?.json()}catch{}
  if(!extraOK(old)||!Number.isFinite(old.time)||old.time>Date.now()+300000)old=null
- if(old&&Date.now()-old.time<1800000)return old
+ if(old&&!staleDay(old.latest)&&Date.now()-old.time<1800000)return old
  const fallback=old?.data||backups[id]||{}
  const latest=x=>Object.keys(x).sort().at(-1)
  try{
@@ -13,6 +13,9 @@ async function extraFund(id,bucket){
  const fresh=parse(await res.text(),id)
  if(!extraOK({data:fresh,latest:latest(fresh)})||!latest(fresh)||latest(fresh)<latest(fallback))throw Error()
  const first=Object.keys(fresh).sort()[0]
+ // Do not replace a long archive with a truncated response that silently drops rows.
+ const overlap=Object.keys(fallback).filter(d=>d>=first)
+ if(overlap.length>10&&overlap.filter(d=>Object.hasOwn(fresh,d)).length<overlap.length*.9)throw Error('Incomplete history')
  const data=Object.fromEntries(Object.entries({...Object.fromEntries(Object.entries(fallback).filter(([d])=>d<first)),...fresh}).sort((a,b)=>a[0].localeCompare(b[0])).slice(-1100))
  const value={data,time:Date.now(),latest:latest(data)}
  try{await bucket?.put(file,JSON.stringify(value))}catch{}
@@ -28,7 +31,7 @@ async function read(bucket){
 async function update(bucket){
  const stored=await read(bucket)
  const old=reportOK(stored)?stored:memory
- if(old?.markets&&old.audit&&old.leaders&&Date.now()-old.time<(old.failed.length?1200000:1800000))return memory=old
+ if(old?.markets&&old.audit&&leadersOK(old.leaders,Object.keys(catalog))&&Date.now()-old.time<(old.failed.length?1200000:1800000))return memory=old
  const failed=[],audit={},levels={}
  async function load(f){
  try{
@@ -36,6 +39,9 @@ async function update(bucket){
  if(!res.ok)throw Error()
  const page=await res.text()
  const data=f==='Global'?worldwide(page):parse(page,f,levels[f]={})
+ const previous=old?.rows||seed,index=list.indexOf(f)+1
+ const start=Object.keys(data).sort()[0],overlap=previous.filter(r=>r[0]>=start&&r[index][0]!=null)
+ if(overlap.filter(r=>Object.hasOwn(data,r[0])).length<overlap.length*.9)throw Error('Incomplete history')
  if(!Object.keys(data).every(dayOK)||Object.keys(data).length<365||Object.keys(data).sort().at(-1)<(old?.rows||seed).find(r=>r[list.indexOf(f)+1][0]!=null)?.[0])throw Error()
  return data
  }catch{failed.push(f);return null}

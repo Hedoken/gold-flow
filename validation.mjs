@@ -2,7 +2,7 @@
 export function dayOK(d){
  if(typeof d!=='string'||!/^\d{4}-\d\d-\d\d$/.test(d))return false
  const t=Date.parse(d)
- return Number.isFinite(t)&&t<=Date.now()+86400000&&new Date(t).toISOString().slice(0,10)===d
+ return Number.isFinite(t)&&t<=Date.now()&&new Date(t).toISOString().slice(0,10)===d
 }
 export function ordered(a,min){
  return Array.isArray(a)&&a.length>=min&&a.every((r,i)=>Array.isArray(r)&&dayOK(r[0])&&(!i||r[0]<a[i-1][0]))
@@ -27,4 +27,15 @@ export function reportOK(d){
 export function leadersOK(v,ids){
  const eligible=ids.filter(id=>!['us-phys','ca-mnt'].includes(id))
  return dayOK(v?.day)&&Array.isArray(v.order)&&v.order.length===eligible.length&&new Set(v.order).size===eligible.length&&v.order.every(id=>eligible.includes(id))&&Array.isArray(v.top)&&v.top.length===10&&v.top.every((r,i)=>Array.isArray(r)&&r[0]===v.order[i]&&numbers(r.slice(1),3)&&r[1]>0&&r[2]>=0)&&Array.isArray(v.periods)&&v.periods.length===3&&v.periods.every(s=>/^[A-Z][a-z]{2}-\d{2}$/.test(s))
+}
+
+export function safeCheck(check,reportDay){
+ const unavailable={status:'check unavailable'}
+ if(!check||typeof check!=='object')return unavailable
+ const {status,date,vendor,change}=check
+ if(['stale or missing','different dates','BOLD unavailable','check unavailable'].includes(status)){
+  return {status,date:dayOK(date)?date:null,vendor:dayOK(vendor)?vendor:null}
+ }
+ if(!['balance agrees','balance differs'].includes(status)||!dayOK(date)||date!==vendor||date!==reportDay)return unavailable
+ return {status,date,vendor,change:['change unavailable','change agrees','change differs'].includes(change)?change:null}
 }

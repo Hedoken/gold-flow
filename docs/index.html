@@ -257,11 +257,16 @@ function issuerDate(s){
  return d
 }
 
+function staleDay(date,now=Date.now()){
+ const t=Date.parse(date),age=Math.floor(now/86400000)-Math.floor(t/86400000)
+ return !Number.isFinite(age)||age<0||age>5
+}
+
 // Shared checks for network responses, persistent storage and browser caches.
 function dayOK(d){
  if(typeof d!=='string'||!/^\d{4}-\d\d-\d\d$/.test(d))return false
  const t=Date.parse(d)
- return Number.isFinite(t)&&t<=Date.now()+86400000&&new Date(t).toISOString().slice(0,10)===d
+ return Number.isFinite(t)&&t<=Date.now()&&new Date(t).toISOString().slice(0,10)===d
 }
 function ordered(a,min){
  return Array.isArray(a)&&a.length>=min&&a.every((r,i)=>Array.isArray(r)&&dayOK(r[0])&&(!i||r[0]<a[i-1][0]))
@@ -286,6 +291,17 @@ function reportOK(d){
 function leadersOK(v,ids){
  const eligible=ids.filter(id=>!['us-phys','ca-mnt'].includes(id))
  return dayOK(v?.day)&&Array.isArray(v.order)&&v.order.length===eligible.length&&new Set(v.order).size===eligible.length&&v.order.every(id=>eligible.includes(id))&&Array.isArray(v.top)&&v.top.length===10&&v.top.every((r,i)=>Array.isArray(r)&&r[0]===v.order[i]&&numbers(r.slice(1),3)&&r[1]>0&&r[2]>=0)&&Array.isArray(v.periods)&&v.periods.length===3&&v.periods.every(s=>/^[A-Z][a-z]{2}-\d{2}$/.test(s))
+}
+
+function safeCheck(check,reportDay){
+ const unavailable={status:'check unavailable'}
+ if(!check||typeof check!=='object')return unavailable
+ const {status,date,vendor,change}=check
+ if(['stale or missing','different dates','BOLD unavailable','check unavailable'].includes(status)){
+  return {status,date:dayOK(date)?date:null,vendor:dayOK(vendor)?vendor:null}
+ }
+ if(!['balance agrees','balance differs'].includes(status)||!dayOK(date)||date!==vendor||date!==reportDay)return unavailable
+ return {status,date,vendor,change:['change unavailable','change agrees','change differs'].includes(change)?change:null}
 }
 
 // Compare internally. Publish status and dates only, never issuer datasets.
@@ -426,14 +442,14 @@ let chosen=topIds(),draft=new Set(),extra={},loading=new Set(),funds=[],names=[]
 function showLeaders(){
  const active=automatic&&(!globalView||document.body.dataset.panel==='heat')
  el('topTen').setAttribute('aria-pressed',active)
- const warning=Date.now()-Date.parse(leaders.day)>5*86400000?'Stale ranking':rankSaved||leaders.day!==baseRows[0][0]?'Saved ranking':'Ranking'
+ const warning=staleDay(leaders.day)?'Stale ranking':rankSaved||leaders.day!==baseRows[0][0]?'Saved ranking':'Ranking'
  el('rankSummary').textContent=(active?'Global top 10':'View global top 10')+' of '+leaders.order.length+' tracked · '+warning+' based on '+leaders.day+' · Size & holdings activity'
  el('months').textContent=leaders.periods[2]+' to '+leaders.periods[0]+' · absolute oz'
  const display=(v,d=0)=>v.toLocaleString('en-US',{maximumFractionDigits:d})
  el('leaders').innerHTML=leaders.top.map(([id,aum,activity,delta],i)=>'<tr><td>'+(i+1)+'</td><td title="'+catalog[id]+'">'+symbol(id)+'</td><td>$'+display(aum/1e9,2)+'B</td><td>'+display(activity)+'</td><td class="'+cls(delta)+'">'+(delta>0?'+':'')+display(delta,2)+'</td></tr>').join('')
 }
 function chooseTop(){
- automatic=true;chosen=topIds();globalView=false;offset=0;render();loadSelected()
+ automatic=true;chosen=topIds();globalView=false;offset=0;document.querySelector('#daily .wrap').scrollTo(0,0);render();loadSelected()
 }
 el('topTen').onclick=chooseTop
 function valuesFor(r,id){const i=defaults.indexOf(id);return i>=0?r[i+1]:extra[id]?.data?.[r[0]]||[null,null]}
@@ -470,8 +486,8 @@ el('apply').onclick=()=>{
  document.querySelector('#daily .wrap').scrollTo(0,0);render();loadSelected()
 }
 let timerRender
-async function loadSelected(){
- const queue=chosen.filter(id=>!defaults.includes(id)&&!loading.has(id)&&(!extra[id]?.checked||Date.now()-extra[id].checked>=600000))
+async function loadSelected(force=false){
+ const queue=chosen.filter(id=>!defaults.includes(id)&&!loading.has(id)&&(force||extra[id]?.fallback||!extra[id]?.checked||Date.now()-extra[id].checked>=600000))
  for(const id of queue){
  if(!extra[id])try{const cached=JSON.parse(get('archive5-'+id));if(extraOK(cached))extra[id]={...cached,fallback:true}}catch{}
  loading.add(id)
@@ -514,7 +530,7 @@ async function fetchIssuer(fund){
  }
  const [book,summary]=await Promise.all([get('historical-archive').then(r=>r.arrayBuffer()).then(workbook),get('data').then(r=>r.text()).then(s=>issuerPoint(fund,s))])
  const [date,oz]=book.values.at(-1)
- if(book.fund!==fund||summary[0]!==date||Math.round(summary[1]*100)!==oz||Date.now()-Date.parse(date)>5*86400000)throw Error('Reports disagree or stale')
+ if(book.fund!==fund||summary[0]!==date||Math.round(summary[1]*100)!==oz||staleDay(date))throw Error('Reports disagree or stale')
  return new Map(book.values.map(([d,x],i)=>[d,[x==null?null:x/100,dailyOunces(book.values,i)]]).slice(-30))
 }
 async function directReports(force=false){
@@ -545,30 +561,31 @@ let audit=null,auditTime=0,localBook=null
 const issuerLinks={GLD:'https://www.spdrgoldshares.com/usa/gld/',GLDM:'https://www.spdrgoldshares.com/usa/gldm/',IAU:'https://www.ishares.com/us/products/239561/ishares-gold-trust-fund'}
 function auditPanel(){
  const recent=auditTime>0&&Date.now()-auditTime<3600000&&auditTime<=Date.now()+300000
- const issues=[]
+ const issues=[],unavailable=[]
  el('auditCards').replaceChildren(...Object.entries(issuerLinks).map(([f,link])=>{
-  const a=recent?audit?.[f]:null
+  const a=safeCheck(recent?audit?.[f]:null,baseRows[0][0])
   const card=document.createElement('div'),anchor=document.createElement('a'),flag=document.createElement('b'),day=document.createElement('small'),flow=document.createElement('small')
   anchor.href=link;anchor.target='_blank';anchor.textContent=f+' · '+(f==='IAU'?'iShares':'SPDR')+' ↗';anchor.title=catalog['us-'+f.toLowerCase()]
   const status=a?.status||'check unavailable'
-  const match=status==='balance agrees'&&a.date===a.vendor&&dayOK(a.date)&&Date.now()-Date.parse(a.date)<=5*86400000
+  const match=status==='balance agrees'&&a.date===a.vendor&&dayOK(a.date)&&!staleDay(a.date)
   flag.textContent=match?'Balance agrees':status==='balance agrees'?'Check unavailable':status[0].toUpperCase()+status.slice(1)
   flag.className=match?'up':status.includes('differs')?'down':'legend'
   flow.textContent=f==='IAU'||!a?.change?'Daily change unchecked':'Daily '+a.change
+  if(!match&&!status.includes('differs'))unavailable.push(f)
   if(status.includes('differs')||a?.change==='change differs')issues.push(f)
   if(a?.change==='change differs')flow.className='down'
   day.textContent='Issuer '+(a?.date||'—')+'  ·  BOLD '+(a?.vendor||'—')
   card.append(anchor,flag,flow,day);return card
  }))
  el('coverage').textContent='The other '+(ids.length-3)+' listings and the global series have no independent issuer checks. No combined issuer total is available.'
- el('risk').textContent=(issues.length?'Issuer discrepancies found for '+issues.join(', ')+'. ':'')+(document.body.dataset.panel==='issuer'?'Use the issuer links to confirm holdings before trading. Changes can include fees and do not measure cash subscriptions or GC futures positions.':'BOLD estimates · Check issuer records before trading.')
+ el('risk').textContent=(issues.length?'Issuer discrepancies found for '+issues.join(', ')+'. ':'')+(unavailable.length?'No current comparison for '+unavailable.join(', ')+'. ':'')+(document.body.dataset.panel==='issuer'?'Use the issuer links to confirm holdings before trading. Changes can include fees and do not measure cash subscriptions or GC futures positions.':'BOLD estimates · Check issuer records before trading.')
  if(localBook)showBook()
 }
 function showBook(){
  const {fund,values}=localBook,day=values.at(-1)[0]
  const col=defaults.indexOf('us-'+fund.toLowerCase())+1,lookup=new Map(baseRows.map(r=>[r[0],r[col][0]]))
  const format=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
- el('localStatus').textContent=fund+' · File through '+day+(Date.now()-Date.parse(day)>5*86400000?' · Stale file':'')+' · Last 30 rows. Dashes indicate missing data or a gap between weekdays. File authenticity is not verified.'
+ el('localStatus').textContent=fund+' · File through '+day+(staleDay(day)?' · Stale file':'')+' · Last 30 rows. Dashes indicate missing data or a gap between weekdays. File authenticity is not verified.'
  el('localRows').innerHTML=values.map((r,i)=>i).slice(-30).reverse().map(i=>{
   const [date,oz]=values[i],change=dailyOunces(values,i),v=lookup.get(date)
   const comparison=change==null||v==null||baseRows[baseRows.findIndex(r=>r[0]===date)+1]?.[0]!==values[i-1]?.[0]?'—':Math.abs(v-change)<=2?'Within 2 oz':'Differs'
@@ -678,7 +695,7 @@ if(typeof ResizeObserver!=='undefined'){
 function switchPanel(id){
  if(!['issuer','daily','heat','markets'].includes(id))id='daily'
  document.querySelectorAll('[data-view]').forEach(b=>{const on=b.dataset.view===id;el(b.dataset.view).hidden=!on;b.setAttribute('aria-pressed',on)})
- document.body.dataset.panel=id;if(id==='issuer')directReports();intro(id);auditPanel();set('panel',id);hide()
+ document.body.dataset.panel=id;el('asof').textContent='BOLD through '+(id==='issuer'?baseRows:rows)[0][0];if(id==='issuer')directReports();intro(id);auditPanel();set('panel',id);hide()
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>switchPanel(b.dataset.view))
 switchPanel('daily')
@@ -702,7 +719,7 @@ function panels(data){
  const series=rows.slice(0,20).map(r=>r[8][1]),hi=Math.max(...series),lo=Math.min(...series)
  el('goldrange').textContent=series.every(Number.isFinite)?'20-report gold range · $'+lo.toFixed(2)+' to $'+hi.toFixed(2)+(hi>lo?' · Latest price is '+Math.round(100*(gold-lo)/(hi-lo))+'% of the way from low to high.':''):'Incomplete gold price history'
  const {fx,rates}=markets
- function dateText(a){return a[0][0]+(Date.now()-Date.parse(a[0][0])>5*86400000?' · Delayed':'')}
+ function dateText(a){return a[0][0]+(staleDay(a[0][0])?' · Delayed':'')}
  el('fxdate').textContent=dateText(fx);el('ratedate').textContent=dateText(rates)
  el('fxrows').innerHTML=['EUR/USD','GBP/USD','AUD/USD','USD/JPY','USD/CHF','USD/CAD','USD/INR'].map((name,i)=>{
  let x=fx[0][i+1]
@@ -748,9 +765,9 @@ function render(){
  panels(data)
  visible=data.slice(0,+el('range').value);rangeSummary()
  const latest=data[0],n=latest.at(-1),v=latest.slice(1,-1)
- el('asof').textContent='BOLD through '+latest[0];metric('net',n==null?'—':fmt(n,true)+(unit?'':' oz'),n)
+ el('asof').textContent='BOLD through '+(document.body.dataset.panel==='issuer'?baseRows[0][0]:latest[0]);metric('net',n==null?'—':fmt(n,true)+(unit?'':' oz'),n)
  el('detail').textContent=n==null?'Incomplete coverage':globalView?'Worldwide · includes selection':v.filter(x=>x>0).length+' up · '+v.filter(x=>x<0).length+' down · '+v.filter(x=>x===0).length+' flat'
- el('notice').textContent=[failed.length?'Could not refresh '+failed.join(', ')+'. Showing available reports.':'',Date.now()-Date.parse(latest[0])>5*86400000?'Latest report is over five days old.':'',latest.includes(null)?'Some reports are pending.':''].filter(Boolean).join(' ')
+ el('notice').textContent=[failed.length?'Could not refresh '+failed.join(', ')+'. Showing available reports.':'',staleDay(latest[0])?'Latest report is over five days old.':'',latest.includes(null)?'Some reports are pending.':''].filter(Boolean).join(' ')
  el('price').textContent=price(latest[0])
  let f=sum(data.slice(0,5).map(r=>r.at(-1)));metric('five',fmt(f),f)
  let streak=0;for(let r of data){if(n==null||r.at(-1)==null||Math.sign(r.at(-1))!==Math.sign(n))break;streak++}
@@ -773,18 +790,19 @@ el('range').onchange=()=>{offset=0;document.querySelector('#daily .wrap').scroll
 el('download').onclick=()=>{let a=document.createElement('a'),u=unit?'USD':'oz';a.href=URL.createObjectURL(new Blob([['Date',...labels.map(x=>x+' BOLD estimate ('+u+')'),'Gold USD/oz'].join(',')+'\n'+visible.map((r,i)=>[...r,rows[i][8][1]].join(',')).join('\n')],{type:'text/csv'}));a.download='Unverified-BOLD-Gold-'+(globalView?'global':'selected')+'-'+rows[0][0]+'-'+u+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 async function refresh(event){
  if(el('refresh').disabled)return
- if(document.body.dataset.panel==='issuer')directReports(!!event)
- loadSelected()
  el('refresh').disabled=true;el('check').textContent='Checking sources…'
- try{const res=await fetch(apiOrigin+'/reports.json?site=hedoken',{signal:timeout(55000)});let d=await res.json();if(!res.ok||!reportOK(d)||d.rows[0][0]<baseRows[0][0]||d.failed.length===10)throw Error()
+ const issuerTask=document.body.dataset.panel==='issuer'?directReports(!!event):null
+ const fundsTask=loadSelected(!!event)
+ let changedTask
+ try{const res=await fetch(apiOrigin+'/reports.json?site=hedoken',{signal:timeout(85000)});let d=await res.json();if(!res.ok||!reportOK(d)||d.rows[0][0]<baseRows[0][0]||d.failed.length===10)throw Error()
  if(d.markets){for(const name of ['fx','rates'])if(d.markets[name][0][0]>=markets[name][0][0])markets[name]=d.markets[name];set('markets3',JSON.stringify(markets))}
  baseRows=d.rows;rankSaved=true
  if(leadersOK(d.leaders,ids)&&d.leaders.day>=leaders.day&&d.leaders.day<=baseRows[0][0]){
   leaders=d.leaders;rankSaved=!!d.rankFallback;set('leaders1',JSON.stringify(leaders))
-  if(automatic&&chosen.join()!==topIds().join()){chosen=topIds();offset=0;loadSelected()}
+  if(automatic&&chosen.join()!==topIds().join()){chosen=topIds();offset=0;changedTask=loadSelected()}
  }
  audit=d.audit;auditTime=d.time;failed=d.failed;set('gold2',JSON.stringify(baseRows));render();el('check').textContent='BOLD refresh '+new Date(d.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' IST'
- }catch{audit=null;rankSaved=true;showLeaders();auditPanel();el('check').textContent='Refresh unavailable · saved data'}finally{el('refresh').disabled=false}
+ }catch{audit=null;rankSaved=true;showLeaders();auditPanel();el('check').textContent='Refresh unavailable · saved data'}finally{await Promise.allSettled([issuerTask,fundsTask,changedTask]);el('refresh').disabled=false}
 }
 try{let cache=JSON.parse(get('gold2'));if(rowsOK(cache)&&cache[0][0]>=saved[0][0])baseRows=cache}catch{}
 el('refresh').onclick=refresh

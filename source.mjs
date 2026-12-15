@@ -48,7 +48,7 @@ export function merge(old,changes){
   for(const [d,r] of map)if(d>=days[0]&&d<=days.at(-1)&&!Object.hasOwn(obj,d))r[i+1]=i===7?[null,null,null]:[null,null]
  }
  for(let [d,v] of Object.entries(obj||{})){
- if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>new Date(Date.now()+86400000).toISOString().slice(0,10)||!v.every(Number.isFinite))continue
+ if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>new Date(Date.now()).toISOString().slice(0,10)||!Array.isArray(v)||v.length!==(i===7?3:2)||!v.every(Number.isFinite))continue
  if(!map.has(d))map.set(d,[d,...funds.map(()=>[null,null]),[null,null,null]])
  map.get(d)[i+1]=v
  }})
@@ -77,7 +77,7 @@ export function rankGold(summary,monthly,catalog,rows,now=Date.now()){
  const stamps=[summary.updated,monthly.updated].map(Date.parse)
  if(stamps.some(x=>!Number.isFinite(x)||x>now+300000||now-x>5*86400000)||Math.abs(stamps[0]-stamps[1])>21600000)throw Error('Summary dates')
  const [day,...core]=rows[0]
- if(now-Date.parse(day)>5*86400000||Math.min(...stamps)<Date.parse(day))throw Error('Report dates')
+ if(Math.floor(now/86400000)*86400000-Date.parse(day)>5*86400000||Math.min(...stamps)<Date.parse(day))throw Error('Report dates')
  const periods=Array.from({length:3},(_,i)=>{
   const d=new Date(day)
   d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-i)
