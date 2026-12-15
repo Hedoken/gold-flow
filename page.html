@@ -113,6 +113,18 @@ button:disabled{opacity:.55;cursor:default}#paging{margin:10px 0}body.black #hea
 #ranking td,#ranking th{padding:10px 12px}#ranking .wrap{max-height:380px}
 #ranking td:first-child{color:var(--gold)}#ranking td:nth-child(2){text-align:left}
 #risk{font-size:13px;margin:6px 0 10px}
+.intro{margin:24px 0 20px}
+#notes{margin:26px 0 12px;padding:18px 20px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow-wrap:anywhere}
+#notes .meta{margin:0 0 10px;align-items:baseline}
+#notes #check{max-width:100%}
+#notes #notice,#notes #risk,#notes #dataStatus{font-size:13px;line-height:1.55;margin:5px 0;color:var(--gold)}
+#notes #notice:empty,#notes #risk:empty,#notes #dataStatus:empty{display:none}
+#notes #purpose{margin-top:12px}
+#notes details{margin:0;padding:11px 0;border-top:1px solid var(--line)}
+#notes #guide{margin-top:15px}
+#notes #tips{padding:4px 0;border:0}
+#notes #ranking .frame{margin-top:12px}
+@media(max-width:760px){.intro{margin:16px 0}#notes{padding:14px 13px 6px}#notes #tips{grid-template-columns:1fr;gap:10px}}
 </style>
 <dialog id=picker aria-labelledby=picktitle>
 <div class=flex><strong id=picktitle>Choose gold funds</strong><button id=cancel aria-label="Close fund picker">✕</button></div>
@@ -133,26 +145,16 @@ button:disabled{opacity:.55;cursor:default}#paging{margin:10px 0}body.black #hea
 </nav>
 <div class="flex actions"><button id=theme>Pure black</button><button id=share>Share</button><button id=refresh aria-label="Refresh data" title="Refresh data"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button></div>
 </header>
-<div class=meta><span><span id=scope></span> &nbsp; / &nbsp; <span id=asof></span></span><span id=check>Saved snapshot</span></div>
-<div id=notice role=status></div>
-<section class=intro><div><h1 id=heading></h1><p id=purpose></p></div>
+<section class=intro><div><h1 id=heading></h1></div>
 <div class=flex id=controls><button id=topTen>Top 10</button><button id=more>+ More</button><div class=units id=region><button id=us>Selected</button><button id=world>Global</button></div><div class=units><button class=on id=oz>Troy oz</button><button id=usd>USD</button></div></div></section>
-<details id=ranking><summary id=rankSummary></summary>
-<p>Ranked within BOLD’s global gold ETF and exchange-traded product coverage. Each measure ranks funds against peers. Assets in USD carry 40%, the sum of absolute monthly changes in gold holdings carries 35%, and the latest absolute daily change carries 25%. The current month is partial. Large outflows and inflows both count. This measures fund size and holdings activity. Exchange trading volume and price impact are unavailable.</p>
-<p>PHYS and MNT remain available under + More but are excluded from the ranking as a closed-end trust and exchange-traded receipts. The current basket is used for all historical rows. Estimates can differ from issuer figures.</p>
-<div class=wrap><table><thead><tr><th>Rank</th><th>Listing</th><th>Assets · USD</th><th id=months></th><th>Latest Δ · oz</th></tr></thead><tbody id=leaders></tbody></table></div></details>
-<div id=risk role=status></div>
 <div id=issuer>
 <div id=integrity>
 <section><strong>SPDR holdings and daily changes</strong><small>Direct from SPDR · troy ounces</small></section>
 <p id=directNotice role=status>Contacting SPDR…</p>
 <div id=directTable hidden><div class=wrap><table><thead><tr><th>Trade date</th><th title="SPDR Gold Shares">GLD held</th><th>GLD change</th><th title="SPDR Gold MiniShares Trust">GLDM held</th><th>GLDM change</th><th>Two-fund change</th></tr></thead><tbody id=directRows></tbody></table></div></div>
-<p>Each browser reads the latest 30 reports directly from World Gold Trust Services LLC. The current balance must agree with SPDR’s historical file. A dash means a missing report or a weekday gap, including holidays. The two-fund change excludes all other ETFs.</p>
 <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
 <section><strong>BOLD vs. issuer records</strong><small>Trade date · troy ounces</small></section>
 <div id=auditCards aria-live=polite></div>
-<p>Each check compares BOLD’s closing balance with the issuer on the same date. A match allows up to 2 oz for rounding. SPDR changes also require adjacent reporting dates and agreement between the issuer’s latest balance and archive. IAU covers balances only.</p>
-<p id=coverage></p>
 <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
 <strong>Open an SPDR file manually</strong>
 <p>Download the original <a href="https://api.spdrgoldshares.com/api/v1/historical-archive?product=gld&amp;exchange=NYSE&amp;lang=en">GLD workbook ↓</a> or <a href="https://api.spdrgoldshares.com/api/v1/historical-archive?product=gldm&amp;exchange=NYSE&amp;lang=en">GLDM workbook ↓</a>. Choose the unedited file below. It stays in this tab and clears on reload. Only open files you downloaded from SPDR.</p>
@@ -160,16 +162,14 @@ button:disabled{opacity:.55;cursor:default}#paging{margin:10px 0}body.black #hea
 <p id=localStatus role=status></p>
 <div id=localResult hidden><div class=wrap><table><thead><tr><th>Report date</th><th>Held · oz</th><th>Change · oz</th><th>vs. BOLD change</th></tr></thead><tbody id=localRows></tbody></table></div></div>
 </div></div>
-<div id=dataStatus role=status></div><details id=guide><summary>How to use this tab</summary><div id=tips></div></details>
 <div id=heat hidden><p id=breadth></p><br>
-<section><strong>Holdings by fund</strong><small id=heatDate></small></section>
-<p>Periods use calendar days. Stronger color means a larger change within that column.</p>
+<section><strong>Holdings by fund · BOLD estimates</strong><small id=heatDate></small></section>
 <div class=wrap><table><thead><tr><th>Fund</th><th>Latest</th><th>7 days</th><th>30 days</th><th>90 days</th></tr></thead><tbody id=heatrows></tbody></table></div>
 
 </div>
 <div id=markets hidden>
-<section><strong>Price and holdings</strong><small id=compareDate></small></section>
-<p>Compare the percentage change in gold with the net change in holdings over the same reporting days.</p><div class=wrap><table><thead><tr><th>Reports</th><th>Gold return</th><th>Net change</th><th>Direction</th></tr></thead><tbody id=compare></tbody></table></div>
+<section><strong>Price and holdings · BOLD estimates</strong><small id=compareDate></small></section>
+<div class=wrap><table><thead><tr><th>Reports</th><th>Gold return</th><th>Net change</th><th>Direction</th></tr></thead><tbody id=compare></tbody></table></div>
 <p id=goldrange></p>
 <div class=twocol>
 <div><section><strong>FX reference rates</strong><small id=fxdate></small></section>
@@ -181,7 +181,7 @@ button:disabled{opacity:.55;cursor:default}#paging{margin:10px 0}body.black #hea
 <small>Each market uses its own reporting days. Gold returns use reported dollar prices per troy ounce. Direction compares the signs of price returns and holdings changes over the same period.</small></div></div>
 </div>
 <div id=daily><article>
-<div class=summary><small>Latest daily change</small><h2 id=net></h2><span id=detail></span>
+<div class=summary><small>Daily change · BOLD estimate</small><h2 id=net></h2><span id=detail></span>
 <div class=stats><div><small>Gold / oz</small><b id=price></b></div><div><small>5-day net</small><b id=five></b></div><div><small>Streak</small><b id=run></b></div><div><small>vs. 20-day avg.</small><b id=ratio></b></div></div></div>
 <div class=plot><div class=flex><strong id=period></strong><div class=key><span>Increase</span><span>Decrease</span><span>Gold price</span></div></div>
 <div class=bars id=chart></div><div class=flex><small id=first></small><small id=tip></small><small id=last></small></div></div>
@@ -191,7 +191,26 @@ button:disabled{opacity:.55;cursor:default}#paging{margin:10px 0}body.black #hea
 <div class=flex id=paging hidden><button id=prev>← Previous</button><small id=pageInfo></small><button id=next>Next →</button></div>
 <div class=wrap><table><thead id=head></thead><tbody id=bodyrows></tbody><tfoot id=foot></tfoot></table></div>
 <details id=summary><summary>Period statistics &nbsp; · &nbsp; <span id=complete></span></summary><p>Daily averages, highs and lows for the chosen range. Missing reports leave the affected summary blank. Averages are rounded to the nearest ounce or dollar.</p><div class=wrap><table><thead id=summaryHead></thead><tbody id=summaryRows></tbody></table></div></details>
-</div><footer><a href="https://github.com/Hedoken/gold-flow">Project files ↗</a> &nbsp; · &nbsp; Source &nbsp; <a href="https://bold.report/gold/fund-flows" target=_blank>The BOLD Report ↗</a> &nbsp;·&nbsp; Holdings changes can include expenses. They are a proxy for flows. A dash indicates missing data.
+</div>
+<aside id=notes aria-label="Tab details and data status">
+<div class=meta><span><span id=scope></span> &nbsp; / &nbsp; <span id=asof></span></span><span id=check>Saved snapshot</span></div>
+<div id=notice role=status></div>
+<div id=risk role=status></div>
+<div id=dataStatus role=status></div><p id=purpose></p>
+<div data-notes="heat" hidden><p>Periods use calendar days. Stronger color means a larger change within that column.</p>
+</div>
+<div data-notes="markets" hidden><p>Compare the percentage change in gold with the net change in holdings over the same reporting days.</p></div>
+<div data-notes="issuer" hidden><p>Each browser reads the latest 30 reports directly from World Gold Trust Services LLC. The current balance must agree with SPDR’s historical file. A dash means a missing report or a weekday gap, including holidays. The two-fund change excludes all other ETFs.</p>
+<p>Each check compares BOLD’s closing balance with the issuer on the same date. A match allows up to 2 oz for rounding. SPDR changes also require adjacent reporting dates and agreement between the issuer’s latest balance and archive. IAU covers balances only.</p>
+<p id=coverage></p>
+</div>
+<details id=guide><summary>How to use this tab</summary><div id=tips></div></details>
+<details id=ranking><summary id=rankSummary></summary>
+<p>Ranked within BOLD’s global gold ETF and exchange-traded product coverage. Each measure ranks funds against peers. Assets in USD carry 40%, the sum of absolute monthly changes in gold holdings carries 35%, and the latest absolute daily change carries 25%. The current month is partial. Large outflows and inflows both count. This measures fund size and holdings activity. Exchange trading volume and price impact are unavailable.</p>
+<p>PHYS and MNT remain available under + More but are excluded from the ranking as a closed-end trust and exchange-traded receipts. The current basket is used for all historical rows. Estimates can differ from issuer figures.</p>
+<div class=wrap><table><thead><tr><th>Rank</th><th>Listing</th><th>Assets · USD</th><th id=months></th><th>Latest Δ · oz</th></tr></thead><tbody id=leaders></tbody></table></div></details>
+</aside>
+<footer><a href="https://github.com/Hedoken/gold-flow">Project files ↗</a> &nbsp; · &nbsp; Source &nbsp; <a href="https://bold.report/gold/fund-flows" target=_blank>The BOLD Report ↗</a> &nbsp;·&nbsp; Holdings changes can include expenses. They are a proxy for flows. A dash indicates missing data.
 <details><summary>Data sources and calculations</summary><p>Use + More to choose from BOLD’s gold products. The default selection follows the latest available global top 10 ranking. Codes follow BOLD’s listings. These are daily holdings changes, not intraday cash flows. Global uses the difference between consecutive worldwide holdings totals from BOLD. Global USD is that change multiplied by the reported gold price. Other funds equals Global less your selected funds. Global already includes your selection. Rounding can leave a small residual, even with every fund selected. </p><p>Each fund column uses BOLD’s daily change in reported holdings and its corresponding USD value. Changes can include fund expenses. These figures are a proxy for flows, not confirmed cash subscriptions or GC futures positions. Green means an increase and red a decrease. A dash means unavailable. Incomplete totals are withheld. Values are rounded for display. Export CSV for source precision. </p><p>The chart shows up to 30 of the selected reporting days. The gold line uses its own range over the displayed dates. Streaks count consecutive reports with the same sign. Size compares the absolute change to the mean absolute change over the preceding 20 reports. A 2× move or larger is flagged. </p><p>Source checks can be cached for 30 minutes. Extra funds refresh on demand. All dates are reporting dates.</p></details></footer></main><div id=pop hidden></div>
 <script>
 __CHECKS__
@@ -280,6 +299,19 @@ el('apply').onclick=()=>{
  document.querySelector('#daily .wrap').scrollTo(0,0);render();loadSelected()
 }
 let timerRender
+async function readFeed(url,ms){
+ for(let attempt=0;attempt<2;attempt++){
+  let response
+  try{
+   response=await fetch(url,{signal:timeout(attempt?15000:ms),cache:'no-store'})
+   if(!response.ok)throw Error('Feed unavailable')
+   return await response.json()
+  }catch(error){
+   if(attempt||globalThis.navigator?.onLine===false||response?.status>=400&&response.status<500&&response.status!==408)throw error
+   await new Promise(resolve=>setTimeout(resolve,500))
+  }
+ }
+}
 async function loadSelected(force=false){
  const queue=chosen.filter(id=>!defaults.includes(id)&&!loading.has(id)&&(force||extra[id]?.fallback||!extra[id]?.checked||Date.now()-extra[id].checked>=600000))
  for(const id of queue){
@@ -295,9 +327,7 @@ async function loadSelected(force=false){
  if(!chosen.includes(id)){loading.delete(id);continue}
  try{
  if(consecutiveFailures>=4&&navigator.onLine===false)throw Error()
- const r=await fetch(apiOrigin+'/fund/'+id+'?site=hedoken',{signal:timeout(32000)})
- if(!r.ok)throw Error()
- const obj=await r.json()
+ const obj=await readFeed(apiOrigin+'/fund/'+id+'?site=hedoken',32000)
  if(!extraOK(obj)||obj.latest<(extra[id]?.latest||'')||obj.fallback&&obj.latest===(extra[id]?.latest||''))throw Error()
  consecutiveFailures=0;extra[id]={...obj,checked:Date.now()};set('archive5-'+id,JSON.stringify(obj))
  }catch{consecutiveFailures++;await backupFund(id)}
@@ -489,6 +519,8 @@ if(typeof ResizeObserver!=='undefined'){
 function switchPanel(id){
  if(!['issuer','daily','heat','markets'].includes(id))id='daily'
  document.querySelectorAll('[data-view]').forEach(b=>{const on=b.dataset.view===id;el(b.dataset.view).hidden=!on;b.setAttribute('aria-pressed',on)})
+ document.querySelectorAll('[data-notes]').forEach(n=>n.hidden=n.dataset.notes!==id)
+ el('guide').open=false;el('ranking').open=false
  document.body.dataset.panel=id;el('asof').textContent='BOLD through '+(id==='issuer'?baseRows:rows)[0][0];if(id==='issuer')directReports();intro(id);auditPanel();set('panel',id);hide()
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>switchPanel(b.dataset.view))
@@ -588,7 +620,7 @@ async function refresh(event){
  const issuerTask=document.body.dataset.panel==='issuer'?directReports(!!event):null
  const fundsTask=loadSelected(!!event)
  let changedTask
- try{const res=await fetch(apiOrigin+'/reports.json?site=hedoken',{signal:timeout(85000)});let d=await res.json();if(!res.ok||!reportOK(d)||d.rows[0][0]<baseRows[0][0]||d.failed.length===10)throw Error()
+ try{const d=await readFeed(apiOrigin+'/reports.json?site=hedoken',85000);if(!reportOK(d)||d.rows[0][0]<baseRows[0][0]||d.failed.length===10)throw Error()
  if(d.markets){for(const name of ['fx','rates'])if(d.markets[name][0][0]>=markets[name][0][0])markets[name]=d.markets[name];set('markets3',JSON.stringify(markets))}
  baseRows=d.rows;rankSaved=true
  if(leadersOK(d.leaders,ids)&&d.leaders.day>=leaders.day&&d.leaders.day<=baseRows[0][0]){

@@ -202,3 +202,32 @@ test('manual refresh checks recently loaded selections again',async()=>{
  await fn(true)
  assert.equal(requests,1)
 })
+test('all tab explanations and report messages follow every dashboard panel',()=>{
+ const page=fs.readFileSync('docs/index.html','utf8').split('<script>')[0]
+ const notes=page.indexOf('<aside id=notes')
+ assert.ok(notes>0&&notes<page.indexOf('<footer>'))
+ for(const id of ['issuer','heat','markets','daily']){
+  const index=page.indexOf('<div id='+id+'>')>=0?page.indexOf('<div id='+id+'>'):page.indexOf('<div id='+id+' hidden>')
+  assert.ok(index>0&&index<notes,id)
+ }
+ for(const id of ['purpose','guide','dataStatus','risk','ranking','check','asof','scope','notice']){
+  const hits=[...page.matchAll(new RegExp(' id='+id+'[ >]','g'))]
+  assert.equal(hits.length,1,id)
+  assert.ok(hits[0].index>notes&&hits[0].index<page.indexOf('</aside>'),id)
+ }
+})
+test('temporary requests retry once while permanent errors do not loop',async()=>{
+ const page=fs.readFileSync('docs/index.html','utf8')
+ const body=page.slice(page.indexOf('async function readFeed'),page.indexOf('async function loadSelected'))
+ let attempts=0
+ const read=new Function('fetch','timeout','setTimeout',body+';return readFeed')
+ const run=fn=>read(fn,()=>undefined,fn=>fn())('/test',100)
+ assert.deepEqual(await run(async()=>++attempts===1?new Response('',{status:503}):Response.json({ok:true})),{ok:true})
+ assert.equal(attempts,2)
+ attempts=0
+ await assert.rejects(run(async()=>{attempts++;throw Error('network')}))
+ assert.equal(attempts,2)
+ attempts=0
+ await assert.rejects(run(async()=>{attempts++;return new Response('',{status:404})}))
+ assert.equal(attempts,1)
+})
