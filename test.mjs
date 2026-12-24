@@ -202,19 +202,27 @@ test('manual refresh checks recently loaded selections again',async()=>{
  await fn(true)
  assert.equal(requests,1)
 })
-test('all tab explanations and report messages follow every dashboard panel',()=>{
- const page=fs.readFileSync('docs/index.html','utf8').split('<script>')[0]
- const notes=page.indexOf('<aside id=notes')
- assert.ok(notes>0&&notes<page.indexOf('<footer>'))
- for(const id of ['issuer','heat','markets','daily']){
-  const index=page.indexOf('<div id='+id+'>')>=0?page.indexOf('<div id='+id+'>'):page.indexOf('<div id='+id+' hidden>')
-  assert.ok(index>0&&index<notes,id)
+test('flow tables are peer tabs with the daily breakdown selected by default',()=>{
+ const html=fs.readFileSync('docs/index.html','utf8').split('<script>')[0]
+ const daily=html.slice(html.indexOf('<div id=daily>'),html.indexOf('<details id=guide>'))
+ const tabs=[...daily.matchAll(/<button role=tab id=(\w+) aria-controls=(\w+) aria-selected=(true|false)[^>]*>([^<]+)</g)]
+ assert.deepEqual(tabs.map(t=>t[4]),['Daily breakdown','Statistics','Rankings'])
+ assert.deepEqual(tabs.map(t=>t[3]),['true','false','false'])
+ for(const [,id,panel,selected] of tabs){
+  assert.ok(daily.includes('<div id='+panel+' role=tabpanel aria-labelledby='+id+(selected==='true'?'':' hidden')+'>'))
  }
- for(const id of ['purpose','guide','dataStatus','risk','ranking','check','asof','scope','notice']){
-  const hits=[...page.matchAll(new RegExp(' id='+id+'[ >]','g'))]
-  assert.equal(hits.length,1,id)
-  assert.ok(hits[0].index>notes&&hits[0].index<page.indexOf('</aside>'),id)
+ for(const id of ['bodyrows','summaryRows','leaders'])assert.ok(daily.includes('<tbody id='+id+'>'))
+ assert.ok(!daily.includes('<details'))
+})
+test('general notes belong to issuer checks and only contextual help follows the data',()=>{
+ const html=fs.readFileSync('docs/index.html','utf8').split('<script>')[0]
+ const issuer=html.slice(html.indexOf('<div id=issuer>'),html.indexOf('<div id=heat hidden>'))
+ for(const id of ['dataStatus','risk','check','asof','scope','notice','coverage']){
+  assert.equal(html.split(' id='+id+'>').length+html.split(' id='+id+' ').length,3,id)
+  assert.ok(issuer.includes(' id='+id),id)
  }
+ for(const label of ['Data sources and calculations','How funds are ranked','ECB euro reference rates','<footer>'])assert.ok(issuer.includes(label))
+ assert.match(html,/<details id=guide>[^]*How to read<\/summary>\s*<div id=tips><\/div><\/details><\/main>/)
 })
 test('temporary requests retry once while permanent errors do not loop',async()=>{
  const page=fs.readFileSync('docs/index.html','utf8')
