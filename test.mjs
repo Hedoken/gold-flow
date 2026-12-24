@@ -217,7 +217,7 @@ test('flow tables are peer tabs with the daily breakdown selected by default',()
 test('general notes belong to issuer checks and only contextual help follows the data',()=>{
  const html=fs.readFileSync('docs/index.html','utf8').split('<script>')[0]
  const issuer=html.slice(html.indexOf('<div id=issuer>'),html.indexOf('<div id=heat hidden>'))
- for(const id of ['dataStatus','risk','check','asof','scope','notice','coverage']){
+ for(const id of ['dataStatus','check','asof','scope','notice','coverage']){
   assert.equal(html.split(' id='+id+'>').length+html.split(' id='+id+' ').length,3,id)
   assert.ok(issuer.includes(' id='+id),id)
  }
@@ -268,4 +268,26 @@ test('missing reports break plotted lines without conflating null and zero',()=>
  const path=key=>chartPath(points,key,x=>x,y=>y)
  assert.equal(path('net'),'M0.00 0.00M2.00 -2.00L3.00 9.00')
  assert.equal(path('gold'),'M0.00 12.00L1.00 13.00M3.00 15.00')
+})
+
+test('single fund has one value column, including when data is missing',()=>{
+ const helpers=chartSource.slice(chartSource.indexOf('function flowColumns'),chartSource.indexOf('function headers()'))
+ const {flowColumns,flowValues}=new Function('sum',helpers+';return {flowColumns,flowValues}')(a=>a.every(Number.isFinite)?a.reduce((x,y)=>x+y,0):null)
+ assert.deepEqual(flowColumns(['GLD'],false),['GLD'])
+ assert.deepEqual(flowValues([0],false,125),[0])
+ assert.deepEqual(flowValues([null],false,125),[null])
+ assert.deepEqual(flowValues([-3],false,125),[-3])
+ assert.deepEqual(flowColumns(['GLD','GLDM'],false),['GLD','GLDM','Net total'])
+ assert.deepEqual(flowValues([-3,7],false,125),[-3,7,4])
+ assert.deepEqual(flowValues([-3,null],false,125),[-3,null,null])
+ assert.deepEqual(flowValues([-3],true,125),[-3,128,125])
+ assert.deepEqual(flowValues([null],true,125),[null,null,125])
+ assert.deepEqual(flowColumns(['GLD'],true,false),['Selected','Other funds','Global net'])
+})
+test('the heatmap uses multi-day windows and rankings keep daily figures on demand',()=>{
+ assert.match(chartSource,/<th>Fund<\/th><th>7 days<\/th><th>30 days<\/th><th>90 days<\/th>/)
+ assert.match(chartSource,/const intervals=\[7,30,90\]/)
+ assert.match(chartSource,/const week=grid.map\(r=>r\[0\]\)/)
+ assert.doesNotMatch(chartSource,/<th>Latest Δ · oz<\/th>/)
+ assert.match(chartSource,/bindTicker\(button,catalog\[id\]\+' · Latest change '/)
 })
