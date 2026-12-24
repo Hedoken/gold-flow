@@ -239,3 +239,33 @@ test('temporary requests retry once while permanent errors do not loop',async()=
  await assert.rejects(run(async()=>{attempts++;return new Response('',{status:404})}))
  assert.equal(attempts,1)
 })
+
+const chartSource=fs.readFileSync('page.html','utf8')
+const {chartWindow,chartScales,chartPath}=new Function(
+ chartSource.slice(chartSource.indexOf('function chartWindow'),chartSource.indexOf('const plot=(()=>'))+
+ 'return {chartWindow,chartScales,chartPath}'
+)()
+test('chart covers every selected date and clamps zoom and pan to that range',()=>{
+ for(const n of [10,30,90,365,1100]){
+  assert.deepEqual(chartWindow(n,0,0),{size:n,start:0,end:n})
+  assert.deepEqual(chartWindow(n,n+1,5),{size:n,start:0,end:n})
+  assert.deepEqual(chartWindow(n,1,n),{size:3,start:0,end:3})
+  assert.deepEqual(chartWindow(n,5,-10),{size:5,start:n-5,end:n})
+ }
+})
+test('independent chart axes stay finite for flat, negative, and missing data',()=>{
+ const blank=chartScales([{net:null,gold:null}])
+ assert.ok(!blank.hasFlow&&!blank.hasPrice&&blank.limit>0&&blank.high>blank.low)
+ const flat=chartScales([{net:0,gold:3500},{net:0,gold:3500}])
+ assert.ok(flat.hasFlow&&flat.hasPrice&&flat.low<3500&&flat.high>3500&&flat.limit>0)
+ const samples=[{net:-500000,gold:3456},{net:12345,gold:3567}]
+ const {limit,high,low}=chartScales(samples)
+ assert.ok(limit>=500000&&high>3567&&low<3456)
+ assert.equal(chartScales(samples.map(p=>({...p,net:p.net*3500}))).high,high)
+})
+test('missing reports break plotted lines without conflating null and zero',()=>{
+ const points=[{net:0,gold:12},{net:null,gold:13},{net:-2,gold:null},{net:9,gold:15}]
+ const path=key=>chartPath(points,key,x=>x,y=>y)
+ assert.equal(path('net'),'M0.00 0.00M2.00 -2.00L3.00 9.00')
+ assert.equal(path('gold'),'M0.00 12.00L1.00 13.00M3.00 15.00')
+})
