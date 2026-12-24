@@ -2,7 +2,7 @@
 
 [GitHub Pages](https://hedoken.github.io/gold-flow/) · [GitHub repository](https://github.com/Hedoken/gold-flow) · [Browse the source](https://gold-flow-desk-ak14.rifejackrabbit128.chatgpt.site/source)
 
-Gold Flow displays changes in gold fund holdings, gold prices, currency reference rates and U.S. yields. Use **+ More** to choose funds. Selection and theme preferences are local to each browser.
+Gold Flow displays changes in gold fund holdings, gold prices, currency reference rates and U.S. yields. Use **+** to choose funds. Selection and theme preferences are local to each browser.
 
 ## Running a copy
 
@@ -50,6 +50,6 @@ The issuer tab also requests GLD and GLDM summaries and historical files directl
 
 ## Global top 10
 
-ETF flows opens with ten listings ranked within the tracked global universe, including gold ETCs. PHYS and MNT are selectable separately. The same basket drives the heatmap, comparisons and export. Open + More for a custom selection or My list. Top 10 restores automatic updates. Historical rows use today's selection throughout.
+ETF flows opens with ten listings ranked within the tracked global universe, including gold ETCs. PHYS and MNT are selectable separately. The same basket drives the heatmap, comparisons and export. Open + for a custom selection or My list. Select Top 10 and apply to restore automatic updates. Historical rows use today's selection throughout.
 
 The service combines BOLD gold/summary.json with gold/flows/summary.json. It requires unique name and ticker matches, matching core daily deltas within 2 oz, fresh timestamps and three calendar month fields including the partial current month. Scores use the percentage of peers below each listing on assets in USD (40%), sum of three absolute monthly net changes in ounces (35%) and absolute daily change in ounces (25%). Ties use assets and listing ID. This is a proxy for holdings activity. Exchange turnover and causal price impact are unavailable. Saved rankings retain their date if feeds fail. leaders.json is the dated fallback.
